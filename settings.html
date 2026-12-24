@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Pengaturan - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Pusat konfigurasi sistem ERP: profil perusahaan, RBAC & keamanan, modul aktif, penomoran dokumen, alur persetujuan, integrasi, dan audit log.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/settings.css?v=20261272">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <!-- Main ERP Sidebar -->
+  <div id="sidebar" class="sidebar"></div>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="search-bar">
+        <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+        <input type="text" id="st-global-search" placeholder="Cari pengaturan (mis. PPN, 2FA, invoice, backup, COA)..." aria-label="Cari pengaturan">
+      </div>
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Notifikasi" aria-label="Notifikasi">
+          <i class="fa-solid fa-bell"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Header (Merged with Top Bar) -->
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Pengaturan Sistem</h1>
+        <p class="page-subtitle">Kelola identitas perusahaan, hak akses RBAC, konfigurasi modul aktif, penomoran otomatis, dan audit sistem</p>
+      </div>
+      <div class="page-header-actions">
+        <span class="st-role-pill" id="st-active-role-badge" title="Peran akun aktif saat ini">
+          <i class="fa-solid fa-shield-halved"></i> Super Admin
+        </span>
+        <button class="btn btn-secondary btn-sm" id="st-reset-defaults-btn" title="Kembalikan pengaturan ke bawaan pabrik">
+          <i class="fa-solid fa-rotate-left"></i> Atur Ulang Bawaan
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Body -->
+    <div class="page-body">
+      <!-- RBAC Access Denied View (Hidden for Admins) -->
+      <section id="settings-access-denied" class="st-denied-card" style="display:none;">
+        <div class="st-denied-icon">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h2>Akses Dibatasi</h2>
+        <p>
+          Halaman <strong>Pengaturan</strong> tidak dapat dibuka karena akun Anda sedang
+          <strong>dinonaktifkan</strong>. Hubungi Administrator untuk mengaktifkan kembali akun Anda.
+        </p>
+        <div class="st-denied-meta" id="st-denied-role-info"></div>
+        <a href="dashboard.html" class="btn btn-primary">
+          <i class="fa-solid fa-arrow-left"></i> Kembali ke Dasbor
+        </a>
+      </section>
+
+      <!-- Main Settings Shell (Sub-Sidebar + Active Panel) -->
+      <div id="settings-shell" class="st-shell" style="display:none;">
+        <!-- Left Vertical Sub-Sidebar Navigation -->
+        <aside class="st-subnav" aria-label="Kategori Pengaturan">
+          <div class="st-subnav-header">
+            <span class="st-subnav-title">Kategori</span>
+            <span class="st-subnav-count">9 Bagian</span>
+          </div>
+          <nav class="st-subnav-list" id="st-subnav-list">
+            <button type="button" class="st-nav-btn active" data-cat="company">
+              <span class="st-nav-icon"><i class="fa-solid fa-building"></i></span>
+              <span class="st-nav-text">
+                <strong>Profil &amp; Umum</strong>
+                <small>Entitas, cabang, kurs &amp; tahun buku</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="profile">
+              <span class="st-nav-icon"><i class="fa-solid fa-id-badge"></i></span>
+              <span class="st-nav-text">
+                <strong>Profil Pribadi</strong>
+                <small>Avatar, kontak, sandi &amp; sesi</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="client">
+              <span class="st-nav-icon"><i class="fa-solid fa-desktop"></i></span>
+              <span class="st-nav-text">
+                <strong>Preferensi Client</strong>
+                <small>Bahasa, tema &amp; tata letak pribadi</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="users">
+              <span class="st-nav-icon"><i class="fa-solid fa-user-shield"></i></span>
+              <span class="st-nav-text">
+                <strong>Pengguna &amp; Keamanan</strong>
+                <small>Akun, matriks RBAC, 2FA, SSO</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="modules">
+              <span class="st-nav-icon"><i class="fa-solid fa-sliders"></i></span>
+              <span class="st-nav-text">
+                <strong>Konfigurasi Modul</strong>
+                <small>Keuangan, Penjualan, Gudang, SDM</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="documents">
+              <span class="st-nav-icon"><i class="fa-solid fa-file-invoice"></i></span>
+              <span class="st-nav-text">
+                <strong>Penomoran &amp; Template</strong>
+                <small>Nomor otomatis, PDF &amp; email</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="workflow">
+              <span class="st-nav-icon"><i class="fa-solid fa-diagram-project"></i></span>
+              <span class="st-nav-text">
+                <strong>Alur Kerja &amp; Notifikasi</strong>
+                <small>Persetujuan, peringatan, jadwal</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="integrations">
+              <span class="st-nav-icon"><i class="fa-solid fa-plug"></i></span>
+              <span class="st-nav-text">
+                <strong>Integrasi, API &amp; Data</strong>
+                <small>API key, impor/ekspor, backup</small>
+              </span>
+            </button>
+            <button type="button" class="st-nav-btn" data-cat="system">
+              <span class="st-nav-icon"><i class="fa-solid fa-shield-cat"></i></span>
+              <span class="st-nav-text">
+                <strong>Log Sistem &amp; Lisensi</strong>
+                <small>Jejak audit, sinkronisasi, modul</small>
+              </span>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- Right Settings Content Panel -->
+        <section class="st-content" id="settings-panel" aria-live="polite"></section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Reusable Modal for Add/Edit Items in Settings -->
+<div class="modal-overlay" id="st-modal-overlay" aria-hidden="true">
+  <div class="modal st-modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="st-modal-title">Tambah Data</h3>
+      <button type="button" class="modal-close" id="st-modal-close" title="Tutup" aria-label="Tutup">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="st-modal-form" novalidate>
+      <div class="modal-body" id="st-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="st-modal-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="st-modal-submit">
+          <i class="fa-solid fa-check"></i> Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/settings-profile.js?v=20261267"></script>
+<script src="js/settings.js?v=20261272"></script>
+</body>
+</html>

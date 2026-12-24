@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Proyek - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Kelola proyek dalam papan Kanban dan lihat ringkasan pendapatan, biaya, faktur, dan progres setiap proyek.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/projects.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+        <div class="topbar-divider"></div>
+        <div class="topbar-user">
+          <div class="user-avatar" style="background: var(--primary);">A</div>
+          <div class="user-info">
+            <div class="user-name">Admin</div>
+            <div class="user-email">admin@erp.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LIST / KANBAN ================= -->
+    <section id="pj-board-wrap">
+      <div class="page-header">
+        <div class="page-title-block">
+          <h1 class="page-title">Proyek</h1>
+          <p class="page-subtitle">Pantau tahapan, kategori, cabang, tagihan jatuh tempo, dan profitabilitas proyek</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-primary" id="pj-new-btn"><i class="fa-solid fa-plus"></i> Proyek Baru</button>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <!-- Toolbar -->
+        <div class="pj-toolbar">
+          <div class="pj-search">
+            <input type="text" id="pj-search" placeholder="Cari proyek, pelanggan, kategori, atau manajer..." aria-label="Cari proyek">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </div>
+          <div class="pj-toolbar-row">
+            <div class="pj-controls">
+              <label class="pj-select"><i class="fa-solid fa-filter"></i>
+                <select id="pj-filter" aria-label="Filter status">
+                  <option value="">Filters</option>
+                </select>
+              </label>
+              <label class="pj-select"><i class="fa-solid fa-layer-group"></i>
+                <select id="pj-group" aria-label="Kelompokkan">
+                  <option value="stage">Group By: Tahap</option>
+                  <option value="health">Group By: Status</option>
+                  <option value="category">Group By: Kategori</option>
+                  <option value="branch">Group By: Cabang</option>
+                </select>
+              </label>
+              <button class="pj-chip" id="pj-fav" type="button" aria-pressed="false"><i class="fa-solid fa-star"></i> Favorites</button>
+            </div>
+            <div class="pj-view-toggle">
+              <button id="pj-view-kanban" class="active" title="Tampilan Kanban" aria-label="Kanban"><i class="fa-solid fa-table-columns"></i></button>
+              <button id="pj-view-list" title="Tampilan Daftar" aria-label="Daftar"><i class="fa-solid fa-list"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pj-board" class="pj-board"></div>
+        <div id="pj-list" class="table-container" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- ================= DETAIL PROYEK ================= -->
+    <section id="pj-detail" style="display:none"></section>
+
+  </main>
+</div>
+
+<!-- Modal Tambah / Edit Proyek -->
+<div class="modal-overlay" id="pj-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="pj-modal-title">Proyek Baru</h2>
+      <button class="modal-close" onclick="closeProjectModal()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pf-mode" value="add">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="pf-id">Project ID *</label>
+          <input type="text" id="pf-id" class="form-control" placeholder="PRJ-2026-061">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-status">Status Proyek *</label>
+          <select id="pf-status" class="form-control">
+            <option>Not Started</option>
+            <option>In Progress</option>
+            <option>Delayed</option>
+            <option>On Hold</option>
+            <option>Completed</option>
+            <option>Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:span 2">
+          <label class="form-label" for="pf-name">Nama Proyek *</label>
+          <input type="text" id="pf-name" class="form-control" placeholder="Contoh: Implementasi HRIS & Payroll Terintegrasi...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-category">Kategori Proyek *</label>
+          <select id="pf-category" class="form-control">
+            <option>ERP &amp; Core System Implementation</option>
+            <option>Digital Commerce &amp; Customer Portal</option>
+            <option>Cloud &amp; Data Center Infrastructure</option>
+            <option>Data Analytics &amp; AI Platform</option>
+            <option>Cybersecurity &amp; Compliance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-branch">Lokasi Cabang *</label>
+          <select id="pf-branch" class="form-control">
+            <option>Jakarta HQ</option>
+            <option>Bandung Office</option>
+            <option>Surabaya Branch</option>
+            <option>Medan Branch</option>
+            <option>Tangerang Hub</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-cust-id">Customer ID</label>
+          <input type="text" id="pf-cust-id" class="form-control" placeholder="CUST-001">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-customer">Nama Pelanggan *</label>
+          <input type="text" id="pf-customer" class="form-control" placeholder="PT ...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-pm-id">Project Manager ID</label>
+          <input type="text" id="pf-pm-id" class="form-control" placeholder="EMP-0143">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-manager">Nama Manajer Proyek *</label>
+          <input type="text" id="pf-manager" class="form-control" placeholder="Hendra Yulianto">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-start">Tanggal Mulai</label>
+          <input type="date" id="pf-start" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-end">Target Selesai</label>
+          <input type="date" id="pf-end" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-contract">Nilai Kontrak Proyek (IDR)</label>
+          <input type="number" id="pf-contract" class="form-control" min="0" step="1000000" placeholder="1000000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-inv-due">Jatuh Tempo Faktur Tertunggak</label>
+          <input type="date" id="pf-inv-due" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-inv-amount">Nominal Faktur Tertunggak (IDR)</label>
+          <input type="number" id="pf-inv-amount" class="form-control" min="0" step="1000000" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-inv-status">Status Faktur</label>
+          <select id="pf-inv-status" class="form-control">
+            <option>Current (Tidak Ada Tunggakan)</option>
+            <option>Overdue (Jatuh Tempo)</option>
+            <option>N/A (Proyek Tidak Berjalan)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="pj-delete-btn" style="margin-right:auto;display:none"><i class="fa-solid fa-trash"></i> Hapus Proyek</button>
+      <button class="btn btn-secondary" onclick="closeProjectModal()">Batal</button>
+      <button class="btn btn-primary" id="pj-save-btn"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah / Edit Fase -->
+<div class="modal-overlay" id="pj-phase-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="pj-phase-modal-title">Tambah Fase</h2>
+      <button class="modal-close" onclick="closePhaseModal()" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="phf-mode" value="add">
+      <input type="hidden" id="phf-orig-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="phf-id">Phase ID *</label>
+          <input type="text" id="phf-id" class="form-control" placeholder="PRJ-2026-001-PH1">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-status">Status Fase *</label>
+          <select id="phf-status" class="form-control">
+            <option>Not Started</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+            <option>Delayed</option>
+            <option>On Hold</option>
+            <option>Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:span 2">
+          <label class="form-label" for="phf-name">Nama Fase *</label>
+          <input type="text" id="phf-name" class="form-control" placeholder="Fase 1: Initiation & Business Blueprint">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-start">Mulai Fase</label>
+          <input type="date" id="phf-start" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-end">Selesai Fase</label>
+          <input type="date" id="phf-end" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-value">Nilai Kontrak Fase (IDR)</label>
+          <input type="number" id="phf-value" class="form-control" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-prog">Progres (%)</label>
+          <input type="number" id="phf-prog" class="form-control" min="0" max="100" step="0.1" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-invoiced">Tertagih / Billed (IDR)</label>
+          <input class="form-control" type="number" id="phf-invoiced" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phf-cost">Biaya Aktual (IDR)</label>
+          <input class="form-control" type="number" id="phf-cost" min="0" placeholder="0">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePhaseModal()">Batal</button>
+      <button class="btn btn-primary" id="pj-phase-save-btn"><i class="fa-solid fa-floppy-disk"></i> Simpan Fase</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/projects.js?v=20261238"></script>
+</body>
+</html>

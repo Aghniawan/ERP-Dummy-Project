@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Tasks - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Kelola daftar tugas lintas modul ERP, prioritas, tenggat waktu, progres, dan papan Kanban.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/crm.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+  <style>
+    .tsk-tag {
+      display: inline-block;
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      margin: 2px 3px 0 0;
+    }
+    .tsk-kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(220px, 1fr));
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      align-items: start;
+    }
+    .tsk-kcol {
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      min-width: 220px;
+    }
+    .tsk-kcol-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-grid);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .tsk-kcol-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .tsk-kcard {
+      background: var(--bg-hover);
+      border: 1px solid var(--border-grid);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .tsk-kcard:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-xs);
+    }
+    .tsk-kcard-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 5px 0 6px;
+      line-height: 1.35;
+    }
+    .tsk-kcard-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" id="tsk-refresh-btn" title="Muat Ulang Data Tugas"><i class="fa-solid fa-arrows-rotate"></i></button>
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Tugas</h1>
+        <p class="page-subtitle">Kelola daftar tugas operasional lintas modul ERP, prioritas, tenggat waktu, dan progres</p>
+      </div>
+      <div class="page-header-actions">
+        <div class="view-tabs" role="tablist" aria-label="Tampilan Tasks">
+          <button type="button" class="view-tab active" id="tsk-view-table"><i class="fa-solid fa-table-list"></i> Tabel</button>
+          <button type="button" class="view-tab" id="tsk-view-kanban"><i class="fa-solid fa-table-columns"></i> Kanban</button>
+        </div>
+        <button class="btn btn-primary" id="tsk-add-btn">
+          <i class="fa-solid fa-plus"></i> Tambah Tugas
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="stat-cards" id="tsk-summary"></div>
+
+      <!-- Toolbar & Table Container -->
+      <div class="table-container" id="tsk-table-wrap">
+        <div class="table-toolbar">
+          <span class="table-title">Data Tugas</span>
+          <span class="table-count" id="tsk-count">-</span>
+          <div class="table-actions">
+            <div class="input-search">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+              <input type="text" id="tsk-search" placeholder="Cari ID, judul, penanggung jawab, modul, label...">
+            </div>
+            <span id="tsk-filters" style="display:contents"></span>
+          </div>
+        </div>
+        <div class="crm-table-scroll">
+          <table>
+            <thead id="tsk-thead"></thead>
+            <tbody id="tsk-tbody">
+              <tr><td colspan="10"><div class="empty-state" style="padding:36px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.6rem;margin-bottom:10px"></i><p>Memuat data Tugas dari Supabase...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-pagination">
+          <span id="tsk-pageinfo">-</span>
+          <div class="pagination-btns" id="tsk-pagebtns"></div>
+        </div>
+      </div>
+
+      <!-- Kanban Container (Hidden by default) -->
+      <div id="tsk-kanban-wrap" style="display:none;">
+        <div class="tsk-kanban-grid" id="tsk-kanban-board"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal Detail -->
+<div class="modal-overlay" id="tsk-detail-modal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="tsk-detail-title">Detail Tugas</h2>
+      <button type="button" class="modal-close" id="tsk-detail-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="tsk-detail-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="tsk-detail-close-btn">Tutup</button>
+      <button type="button" class="btn btn-primary" id="tsk-detail-edit-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Form Tambah / Edit -->
+<div class="modal-overlay" id="tsk-form-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="tsk-form-title">Tambah Tugas</h2>
+      <button type="button" class="modal-close" id="tsk-form-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="tsk-form">
+      <div class="modal-body"><div class="crm-form-grid" id="tsk-form-fields"></div></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="tsk-form-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="tsk-form-submit"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus -->
+<div class="modal-overlay" id="tsk-del-modal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h2 class="modal-title">Konfirmasi Hapus</h2>
+      <button type="button" class="modal-close" id="tsk-del-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body"><p id="tsk-del-text" style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6"></p></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="tsk-del-cancel">Batal</button>
+      <button type="button" class="btn btn-danger" id="tsk-del-confirm"><i class="fa-solid fa-trash"></i> Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/tasks.js?v=20261253"></script>
+</body>
+</html>

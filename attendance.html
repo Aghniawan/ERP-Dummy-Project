@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Absensi - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Pantau dan kelola data absensi karyawan setiap hari.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+        <div class="topbar-divider"></div>
+        <div class="topbar-user">
+          <div class="user-avatar" style="background: var(--primary);">A</div>
+          <div class="user-info">
+            <div class="user-name">Admin</div>
+            <div class="user-email">admin@erp.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Absensi</h1>
+        <p class="page-subtitle">Rekap kehadiran harian, shift, lembur, dan status izin karyawan</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-primary" onclick="openAddAttModal()">
+          <i class="fa-solid fa-plus"></i> Tambah Absensi
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- Summary Stats -->
+      <div class="attendance-stats" id="att-stats">
+        <div class="att-stat"><div class="att-stat-label">Total Records</div><div class="att-stat-value" id="as-total">-</div></div>
+        <div class="att-stat"><div class="att-stat-label" style="color:var(--success)"><i class="fa-solid fa-circle-check"></i> Hadir &amp; WFH</div><div class="att-stat-value" id="as-present" style="color:var(--success)">-</div></div>
+        <div class="att-stat"><div class="att-stat-label" style="color:var(--danger)"><i class="fa-solid fa-circle-xmark"></i> Cuti / Sakit / Absen</div><div class="att-stat-value" id="as-absent" style="color:var(--danger)">-</div></div>
+        <div class="att-stat"><div class="att-stat-label" style="color:var(--warning)"><i class="fa-solid fa-clock"></i> Terlambat</div><div class="att-stat-value" id="as-late" style="color:var(--warning)">-</div></div>
+      </div>
+
+      <!-- Chart -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Tren Absensi Harian (14 Hari Kerja Terakhir)</div>
+        </div>
+        <div class="chart-container" style="height:190px">
+          <canvas id="att-trend-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-toolbar">
+          <span class="table-title">Detail Absensi</span>
+          <span class="table-count" id="att-count">-</span>
+          <div class="table-actions">
+            <div class="input-search">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+              <input type="text" id="att-search" placeholder="Cari nama / ID...">
+            </div>
+            <select class="filter-select" id="att-dept-filter" onchange="applyAttFilters()">
+              <option value="">Semua Departemen</option>
+            </select>
+            <input type="date" class="filter-select" id="att-date-from" onchange="applyAttFilters()">
+            <input type="date" class="filter-select" id="att-date-to" onchange="applyAttFilters()">
+            <select class="filter-select" id="att-status-filter" onchange="applyAttFilters()">
+              <option value="">Semua Status</option>
+              <option>Present</option>
+              <option>Remote / WFH</option>
+              <option>Late</option>
+              <option>Annual Leave</option>
+              <option>Sick Leave</option>
+              <option>Absent</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID Absensi</th>
+              <th>Karyawan</th>
+              <th>Departemen</th>
+              <th>Tanggal</th>
+              <th>Jam Masuk</th>
+              <th>Jam Keluar</th>
+              <th>Jam Kerja</th>
+              <th>Status</th>
+              <th>Catatan</th>
+              <th style="text-align:center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="att-tbody">
+            <tr><td colspan="10"><div class="empty-state" style="padding:32px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.8rem;margin-bottom:12px"></i><p>Memuat data absensi...</p></div></td></tr>
+          </tbody>
+        </table>
+        <div class="table-pagination">
+          <span id="att-pagination-info">-</span>
+          <div class="pagination-btns" id="att-pagination-btns"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Add/Edit Absensi -->
+<div class="modal-overlay" id="att-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="att-modal-title">Tambah Absensi</h2>
+      <button class="modal-close" onclick="closeAttModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="att-mode" value="add">
+      <input type="hidden" id="att-idx">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">ID Absensi *</label>
+          <input class="form-control" id="af-att-id" placeholder="ATT-018080">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Employee ID</label>
+          <input class="form-control" id="af-emp-id" placeholder="EMP-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Karyawan *</label>
+          <input class="form-control" id="af-name" placeholder="Nama lengkap">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departemen</label>
+          <select class="form-control" id="af-dept">
+            <option value="">Pilih departemen</option>
+            <option>Customer Support</option>
+            <option>Engineering</option>
+            <option>Finance &amp; Accounting</option>
+            <option>Human Resources</option>
+            <option>IT &amp; Infrastructure</option>
+            <option>Operations &amp; Supply Chain</option>
+            <option>Product</option>
+            <option>Sales &amp; Marketing</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal *</label>
+          <input class="form-control" type="date" id="af-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Shift</label>
+          <input class="form-control" id="af-shift" value="Regular (08:00-17:00)" placeholder="Regular (08:00-17:00)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jam Masuk</label>
+          <input class="form-control" type="time" id="af-in" step="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jam Keluar</label>
+          <input class="form-control" type="time" id="af-out" step="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jam Kerja</label>
+          <input class="form-control" type="number" step="0.1" id="af-hours" placeholder="8.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jam Lembur</label>
+          <input class="form-control" type="number" step="0.1" id="af-overtime" placeholder="0.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="af-status">
+            <option>Present</option>
+            <option>Remote / WFH</option>
+            <option>Late</option>
+            <option>Annual Leave</option>
+            <option>Sick Leave</option>
+            <option>Absent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Catatan</label>
+          <input class="form-control" id="af-notes" placeholder="On time / WFH / Sakit...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAttModal()">Batal</button>
+      <button class="btn btn-primary" id="att-save-btn" onclick="saveAttendance()">
+        <i class="fa-solid fa-floppy-disk"></i> Simpan
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/attendance.js?v=20261267"></script>
+</body>
+</html>

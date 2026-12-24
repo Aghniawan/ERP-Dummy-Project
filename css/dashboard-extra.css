@@ -1,0 +1,369 @@
+/* ============================================================
+   DASHBOARD-EXTRA.CSS
+   Kartu mini HR + panel bisnis (Serenity Modern SaaS Style)
+   ============================================================ */
+
+/* ---------- Heading section ---------- */
+.section-heading {
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 14px 0 8px;
+}
+.section-heading h2 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.section-heading span {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ---------- Kartu mini (Soft Pastel Rounded Cards) ---------- */
+.mini-cards {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; margin-bottom: 4px;
+}
+.mini-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 20px 14px;
+  background: var(--bg-white);
+  border: 4px solid #C4B5FD;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: box-shadow var(--transition), transform var(--transition);
+  color: var(--text-primary);
+}
+.mini-card:nth-child(4n+1) { background: var(--bg-white); border-color: #C4B5FD; }
+.mini-card:nth-child(4n+2) { background: var(--bg-white); border-color: #93C5FD; }
+.mini-card:nth-child(4n+3) { background: var(--bg-white); border-color: #6EE7B7; }
+.mini-card:nth-child(4n+4) { background: var(--bg-white); border-color: #FCD34D; }
+.mini-card:hover {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+.mini-icon {
+  position: absolute;
+  top: 15px;
+  left: 18px;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 11px;
+  background: rgba(124, 58, 237, 0.12) !important;
+  color: #6D28D9 !important;
+}
+.mini-card:nth-child(4n+1) .mini-icon { background: rgba(124, 58, 237, 0.12) !important; color: #6D28D9 !important; }
+.mini-card:nth-child(4n+2) .mini-icon { background: rgba(37, 99, 235, 0.12) !important;  color: #1D4ED8 !important; }
+.mini-card:nth-child(4n+3) .mini-icon { background: rgba(16, 185, 129, 0.14) !important; color: #047857 !important; }
+.mini-card:nth-child(4n+4) .mini-icon { background: rgba(217, 119, 6, 0.14) !important;  color: #B45309 !important; }
+.mini-body { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.mini-label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.005em;
+  margin-bottom: 14px;
+  padding-left: 34px;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: var(--text-primary);
+  padding-left: 0;
+  border-left: none;
+  margin-bottom: 2px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-card:nth-child(1) .mini-value { border-left: none; }
+.mini-card::after,
+.mini-card:nth-child(1)::after,
+.mini-card:nth-child(3)::after {
+  content: none;
+  display: none;
+}
+.mini-meta {
+  display: block;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.mini-meta.up { color: var(--success); background: transparent; font-weight: 600; }
+.mini-meta.down { color: var(--danger); background: transparent; font-weight: 600; }
+
+/* ---------- Kartu mini klasik putih tanpa garis bawah (Ringkasan CRM & Risk) ---------- */
+.mini-cards-classic .mini-card {
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  color: inherit;
+}
+.mini-cards-classic .mini-card:nth-child(4n+1),
+.mini-cards-classic .mini-card:nth-child(4n+2),
+.mini-cards-classic .mini-card:nth-child(4n+3),
+.mini-cards-classic .mini-card:nth-child(4n+4) {
+  background: var(--bg-white);
+  border-color: var(--border);
+}
+.mini-cards-classic .mini-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+  border-color: var(--border-focus);
+}
+.mini-cards-classic .mini-icon {
+  top: 14px;
+  left: auto;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  background: var(--bg-app) !important;
+  color: var(--text-secondary) !important;
+}
+.mini-cards-classic .mini-card:nth-child(4n+1) .mini-icon,
+.mini-cards-classic .mini-card:nth-child(4n+2) .mini-icon,
+.mini-cards-classic .mini-card:nth-child(4n+3) .mini-icon,
+.mini-cards-classic .mini-card:nth-child(4n+4) .mini-icon {
+  background: var(--bg-app) !important;
+  color: var(--text-secondary) !important;
+}
+.mini-cards-classic .mini-body {
+  display: block;
+}
+.mini-cards-classic .mini-label {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+  padding-left: 0;
+  padding-right: 32px;
+  min-height: 0;
+  display: block;
+}
+.mini-cards-classic .mini-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+  padding-left: 10px;
+  border-left: 3px solid var(--primary);
+  margin-bottom: 10px;
+  text-align: left;
+}
+.mini-cards-classic .mini-card:nth-child(1) .mini-value { border-left-color: var(--success); }
+.mini-cards-classic .mini-card::after {
+  content: none;
+  display: none;
+}
+.mini-cards-classic .mini-meta {
+  display: inline-block;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: #F4F5F8;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.mini-cards-classic .mini-meta.up { color: var(--success); background: var(--success-bg); font-weight: 600; }
+.mini-cards-classic .mini-meta.down { color: var(--danger); background: var(--danger-bg); font-weight: 600; }
+
+/* ---------- KPI bisnis (Desain Putih Klasik) ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.kpi-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 16px 18px;
+  color: var(--text-primary);
+}
+.kpi-card:hover { box-shadow: var(--shadow-xs); transform: none; border-color: var(--border); }
+.kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.kpi-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  padding-left: 10px;
+  border-left: 3px solid var(--primary);
+  margin-bottom: 12px;
+  text-align: left;
+}
+.kpi-card:nth-child(2) .kpi-value { border-left-color: var(--success); }
+.kpi-card:nth-child(3) .kpi-value { border-left-color: var(--danger); }
+.kpi-trend {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-grid);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kpi-trend .t-up   { color: var(--success); background: var(--success-bg); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+.kpi-trend .t-down { color: var(--danger);  background: var(--danger-bg);  padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+.kpi-trend .t-flat { color: var(--text-muted); background: var(--bg-subtle, var(--bg-app)); padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+
+.dash-select {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition);
+}
+.dash-select:hover { background: var(--bg-hover); border-color: var(--border-focus); }
+.dash-select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
+
+/* ---------- Grid panel ---------- */
+.biz-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px; }
+.biz-grid.even { grid-template-columns: 1fr 1fr; }
+.biz-card-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+.biz-card-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+.biz-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.biz-chart { position: relative; height: 270px; }
+.biz-chart.pie { height: 210px; }
+
+/* ---------- Pie inventori ---------- */
+.pie-caption { text-align: center; font-size: 0.84rem; font-weight: 600; margin-top: 6px; color: var(--text-primary); }
+.pie-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; margin-top: 12px; }
+.pie-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-secondary); }
+.pie-legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+/* ---------- Tabel produk terlaris ---------- */
+.bp-rank {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 21px; height: 21px; border-radius: 6px;
+  font-size: 0.68rem; font-weight: 700;
+  background: var(--primary-light); color: var(--primary); margin-right: 8px;
+}
+.bp-rank.top { background: #FEF3C7; color: var(--warning); }
+
+/* ---------- Dashboard Header Digital Clock & Date ---------- */
+.dash-clock-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  text-align: right;
+  flex-shrink: 0;
+  padding-bottom: 2px;
+}
+.dash-clock-time {
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  font-family: 'Inter', ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: baseline;
+}
+.dash-clock-sec {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-left: 1px;
+}
+.dash-clock-period {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-left: 6px;
+}
+.dash-clock-tz {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: 8px;
+  align-self: center;
+  letter-spacing: 0.02em;
+}
+.dash-clock-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.dash-clock-date i {
+  font-size: 0.8rem;
+  color: var(--primary);
+}
+[dir="rtl"] .dash-clock-widget {
+  align-items: flex-start;
+  text-align: left;
+}
+[dir="rtl"] .dash-clock-time {
+  direction: ltr;
+}
+
+/* ---------- Responsif ---------- */
+@media (max-width: 1200px) {
+  .mini-cards { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 1000px) {
+  .biz-grid, .biz-grid.even { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .mini-cards, .kpi-grid { grid-template-columns: 1fr; }
+  .dash-clock-widget { align-items: flex-start; text-align: left; }
+  .dash-clock-time { font-size: 1.5rem; }
+}

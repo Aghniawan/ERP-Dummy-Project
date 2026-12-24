@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Reports – Analytics - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Studio analitik visual interaktif yang tersinkronisasi langsung dengan seluruh data ERP di Supabase.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/analytics.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+
+  <main class="main-content">
+    <!-- Top Bar (Tanpa search bar header; pencarian field berada di panel explorer Analytics) -->
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button type="button" class="icon-btn" id="an-refresh-all-btn" title="Sinkronkan Ulang Data Live dari Supabase" aria-label="Sinkronkan Ulang Data">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <button type="button" class="icon-btn" title="Notifikasi" aria-label="Notifikasi">
+          <i class="fa-solid fa-bell"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Analitik &amp; Laporan</h1>
+        <p class="page-subtitle">Eksplorasi grafik interaktif satu data per visualisasi, tersinkronisasi penuh dengan seluruh 20 tabel ERP di Supabase</p>
+      </div>
+      <div class="page-header-actions">
+        <span class="an-hdr-badge" id="an-hdr-source-count" title="Jumlah modul data ERP tersinkronisasi">
+          <span class="an-live-dot"></span> 20 Sumber Data Langsung
+        </span>
+        <button type="button" class="btn btn-primary" id="an-export-all-btn" title="Ekspor seluruh grafik data beserta rincian data ke dalam satu file PDF">
+          <i class="fa-solid fa-file-export"></i> Ekspor
+        </button>
+      </div>
+    </div>
+
+    <!-- ExpressView BI Studio Workspace -->
+    <div class="page-body an-page-body">
+      <div class="an-studio" id="an-studio">
+
+        <!-- Left Narrow Tool Strip (seperti ikon +, dokumen, database di referensi) -->
+        <div class="an-icon-rail" aria-label="Alat Studio Analitik">
+          <button type="button" class="an-rail-btn primary" id="an-rail-new-tab" title="Buat Tab Analitik Baru" aria-label="Buat Tab Baru">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+          <button type="button" class="an-rail-btn active" id="an-rail-fields" title="Tampilkan / Sembunyikan Panel Sumber Data & Fields" aria-label="Panel Sumber Data">
+            <i class="fa-solid fa-database"></i>
+          </button>
+          <button type="button" class="an-rail-btn" id="an-rail-saved" title="Tampilan Grafik Tersimpan (Penanda)" aria-label="Grafik Tersimpan">
+            <i class="fa-solid fa-bookmark"></i>
+          </button>
+        </div>
+
+        <!-- Main Studio Column (Tabs + Split Explorer/Canvas + Bottom Bar) -->
+        <div class="an-studio-main">
+
+          <!-- Top Workspace Tab Strip (New ExpressView + Getting Started) -->
+          <div class="an-tabbar">
+            <div class="an-tabs-scroll" id="an-tabs-list" role="tablist" aria-label="Tab Grafik Aktif"></div>
+            <div class="an-tabbar-right">
+              <button type="button" class="an-mini-icon-btn" id="an-expand-all-btn" title="Buka / Tutup Semua Folder Data" aria-label="Buka atau Tutup Semua Folder">
+                <i class="fa-solid fa-folder-tree"></i>
+              </button>
+              <button type="button" class="an-mini-icon-btn" id="an-help-btn" title="Panduan Penggunaan Analitik" aria-label="Panduan">
+                <i class="fa-solid fa-circle-question"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Split Body: Left Data/Fields Explorer + Right Chart Canvas -->
+          <div class="an-split" id="an-split">
+
+            <!-- LEFT PANEL: Data Sources & Fields Explorer -->
+            <aside class="an-explorer" id="an-explorer" aria-label="Daftar Sumber Data & Grafik">
+              <div class="an-explorer-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="an-field-search" placeholder="Cari Data / Grafik..." autocomplete="off">
+                <button type="button" class="an-search-clear" id="an-search-clear" style="display:none;" aria-label="Hapus pencarian">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              <!-- Filter Tipe Metrik (A | # | 📅 | ⑂ seperti referensi) -->
+              <div class="an-type-bar" id="an-type-bar" role="group" aria-label="Filter Tipe Data">
+                <button type="button" class="an-type-btn active" data-ftype="all" title="Semua Jenis Grafik">
+                  <i class="fa-solid fa-layer-group"></i>
+                </button>
+                <button type="button" class="an-type-btn" data-ftype="cat" title="Kategori & Distribusi (Teks / A)">
+                  <span style="font-weight:800;font-size:0.78rem;">A</span>
+                </button>
+                <button type="button" class="an-type-btn" data-ftype="num" title="Nilai Keuangan & Nominal (#)">
+                  <i class="fa-solid fa-hashtag"></i>
+                </button>
+                <button type="button" class="an-type-btn" data-ftype="time" title="Tren Periode & Bulanan">
+                  <i class="fa-regular fa-calendar"></i>
+                </button>
+                <button type="button" class="an-type-btn" data-ftype="status" title="Status, Prioritas & Hierarki">
+                  <i class="fa-solid fa-sitemap"></i>
+                </button>
+              </div>
+
+              <div class="an-explorer-subhead">
+                <span id="an-explorer-heading">Sumber Data &amp; Kolom</span>
+                <button type="button" class="an-add-formula-btn" id="an-add-custom-link">+ Grafik Kustom</button>
+              </div>
+
+              <!-- Hierarchical Tree List of All 20 ERP Tables & Their Charts -->
+              <div class="an-tree" id="an-tree"></div>
+
+              <!-- Saved Views Drawer (tampil saat ikon bookmark aktif) -->
+              <div class="an-saved-list" id="an-saved-list" style="display:none;"></div>
+            </aside>
+
+            <!-- RIGHT PANEL: Single-Chart BI Canvas & Toolbar -->
+            <section class="an-canvas-pane" id="an-canvas-pane" aria-label="Area Visualisasi Grafik">
+
+              <!-- ExpressView Action Toolbar -->
+              <div class="an-toolbar" id="an-toolbar">
+                <div class="an-tb-left">
+                  <span class="an-live-pill" id="an-live-status" title="Tersinkronisasi langsung dengan Supabase">
+                    <i class="fa-solid fa-circle-dot"></i>
+                    <span id="an-live-text">Data Langsung</span>
+                  </span>
+                  <div class="an-tb-sep"></div>
+                  <button type="button" class="an-tb-btn" id="an-tb-save" title="Simpan ke Penanda" aria-label="Simpan ke Penanda">
+                    <i class="fa-regular fa-bookmark"></i>
+                  </button>
+                  <div class="an-popover-wrap">
+                    <button type="button" class="an-tb-btn an-tb-btn-drop" id="an-tb-download" title="Unduh Grafik (PNG / PDF)" aria-label="Unduh" aria-haspopup="menu" aria-expanded="false">
+                      <i class="fa-solid fa-download"></i>
+                      <i class="fa-solid fa-caret-down an-drop-caret"></i>
+                    </button>
+                    <div class="an-download-menu" id="an-download-menu" style="display:none;" role="menu">
+                      <button type="button" class="an-drop-item" id="an-dl-png" role="menuitem">
+                        <i class="fa-regular fa-file-image an-drop-ic-png"></i>
+                        <span>
+                          <strong>Gambar PNG</strong>
+                          <small>Unduh grafik &amp; rincian data PNG</small>
+                        </span>
+                      </button>
+                      <button type="button" class="an-drop-item" id="an-dl-pdf" role="menuitem">
+                        <i class="fa-regular fa-file-pdf an-drop-ic-pdf"></i>
+                        <span>
+                          <strong>Dokumen PDF</strong>
+                          <small>Unduh grafik &amp; rincian data PDF</small>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                  <button type="button" class="an-tb-btn" id="an-tb-export-csv" title="Ekspor Data Agregasi ke CSV" aria-label="Ekspor CSV">
+                    <i class="fa-solid fa-file-csv"></i>
+                  </button>
+                  <button type="button" class="an-tb-btn" id="an-tb-refresh" title="Muat Ulang Data Tabel Aktif dari Supabase" aria-label="Muat Ulang">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                  </button>
+                  <button type="button" class="an-tb-btn" id="an-tb-toggle-table" title="Tampilkan / Sembunyikan Tabel Rincian" aria-label="Tabel Rincian">
+                    <i class="fa-solid fa-table-list"></i>
+                  </button>
+                </div>
+
+                <div class="an-tb-right">
+                  <!-- Palette Switcher -->
+                  <div class="an-tb-control" title="Skema Warna Grafik">
+                    <i class="fa-solid fa-droplet an-tb-ctrl-ic"></i>
+                    <select id="an-palette" class="an-tb-select" aria-label="Palet Warna">
+                      <option value="corporate">Klasik Korporat</option>
+                      <option value="ocean">Biru Samudra ERP</option>
+                      <option value="vivid">Cerah Analitik</option>
+                      <option value="emerald">Hijau Zamrud</option>
+                      <option value="warm">Hangat Eksekutif</option>
+                    </select>
+                  </div>
+
+                  <!-- Sort Order -->
+                  <button type="button" class="an-tb-btn" id="an-tb-sort" title="Urutkan: Tertinggi → Terendah" aria-label="Urutkan Data">
+                    <i class="fa-solid fa-arrow-down-wide-short"></i>
+                  </button>
+
+                  <!-- Branch / Top-N Filter Popover Trigger -->
+                  <div class="an-popover-wrap">
+                    <button type="button" class="an-tb-btn" id="an-tb-filter" title="Filter Cabang & Batas Item (Top N)" aria-label="Filter Data">
+                      <i class="fa-solid fa-filter"></i>
+                    </button>
+                    <div class="an-filter-pop" id="an-filter-pop" style="display:none;">
+                      <div class="an-fpop-title">Filter &amp; Pengaturan Data</div>
+                      <div class="an-fpop-group">
+                        <label for="an-f-branch">Filter Cabang / Lokasi</label>
+                        <select id="an-f-branch" class="form-control form-control-sm">
+                          <option value="">Semua Cabang</option>
+                        </select>
+                      </div>
+                      <div class="an-fpop-group">
+                        <label for="an-f-topn">Batas Kategori Ditampilkan</label>
+                        <select id="an-f-topn" class="form-control form-control-sm">
+                          <option value="6">6 Teratas (+ Lainnya)</option>
+                          <option value="10" selected>10 Teratas (+ Lainnya)</option>
+                          <option value="15">15 Teratas (+ Lainnya)</option>
+                          <option value="0">Tampilkan Semua</option>
+                        </select>
+                      </div>
+                      <div class="an-fpop-group">
+                        <label for="an-f-agg">Mode Agregasi</label>
+                        <select id="an-f-agg" class="form-control form-control-sm">
+                          <option value="auto">Otomatis (Sesuai Metrik)</option>
+                          <option value="sum">Jumlah Total</option>
+                          <option value="count">Hitung Baris</option>
+                          <option value="avg">Rata-rata</option>
+                        </select>
+                      </div>
+                      <label class="an-fpop-check">
+                        <input type="checkbox" id="an-f-pct" checked>
+                        <span>Tampilkan persentase (%) di legenda</span>
+                      </label>
+                      <div class="an-fpop-foot">
+                        <button type="button" class="btn btn-secondary btn-sm" id="an-f-reset">Reset</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="an-f-close">Terapkan</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Legend Position Toggle -->
+                  <button type="button" class="an-tb-btn active" id="an-tb-legend" title="Tampilkan / Sembunyikan Legenda Samping" aria-label="Toggle Legenda">
+                    <i class="fa-solid fa-list-ul"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Active Chart Context Header -->
+              <div class="an-chart-meta" id="an-chart-meta">
+                <div class="an-chart-meta-left">
+                  <h2 class="an-chart-title" id="an-chart-title">Memuat Analitik...</h2>
+                  <div class="an-chart-sub" id="an-chart-sub">Menghubungkan ke data live Supabase</div>
+                </div>
+                <div class="an-chart-meta-right">
+                  <span class="an-source-chip" id="an-source-chip"><i class="fa-solid fa-table"></i> sales</span>
+                  <a href="sales.html" class="an-open-mod-link" id="an-open-mod-link" title="Buka halaman modul asal data ini">
+                    Buka Modul <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Main Stage: Chart View + Optional Breakdown Table + Getting Started View -->
+              <div class="an-stage" id="an-stage">
+
+                <!-- Loading Overlay -->
+                <div class="an-loading" id="an-loading" style="display:none;">
+                  <div class="an-spinner"></div>
+                  <div id="an-loading-text">Mengambil data live dari Supabase...</div>
+                </div>
+
+                <!-- Single-Chart Canvas + Side Legend (seperti Unanet ExpressView!) -->
+                <div class="an-chart-area" id="an-chart-area">
+                  <div class="an-chart-canvas-wrap" id="an-chart-canvas-wrap">
+                    <canvas id="an-main-canvas"></canvas>
+                  </div>
+                  <div class="an-side-legend" id="an-side-legend"></div>
+                </div>
+
+                <!-- Optional Breakdown Table (tampil di mode Split / Table Only) -->
+                <div class="an-table-area" id="an-table-area" style="display:none;">
+                  <div class="an-table-head-bar">
+                    <strong>Rincian Data Grafik</strong>
+                    <span id="an-table-row-info" class="text-muted"></span>
+                  </div>
+                  <div class="an-table-scroll">
+                    <table class="an-table">
+                      <thead>
+                        <tr>
+                          <th style="width:44px">#</th>
+                          <th id="an-th-label">Kategori</th>
+                          <th style="text-align:right" id="an-th-val">Nilai</th>
+                          <th style="text-align:right;width:110px">Proporsi</th>
+                          <th style="width:150px">Visual</th>
+                        </tr>
+                      </thead>
+                      <tbody id="an-table-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Getting Started / Data Catalog Overview (tampil saat tab Getting Started aktif) -->
+                <div class="an-guide-area" id="an-guide-area" style="display:none;"></div>
+
+              </div>
+
+              <!-- Bottom Status Bar -->
+              <div class="an-statusbar">
+                <div class="an-status-metrics" id="an-status-metrics">
+                  <span>Memuat ringkasan...</span>
+                </div>
+              </div>
+
+            </section>
+          </div>
+
+          <!-- Classic Navy Bottom Accent Bar (sentuhan halus referensi Unanet) -->
+          <div class="an-bottom-accent"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: Grafik Kustom (+ Grafik Kustom / Formula Builder) -->
+<div class="modal-overlay" id="an-builder-modal">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);margin-right:8px;"></i>Buat Grafik Kustom dari Data ERP</h3>
+      <button type="button" class="modal-close" id="an-builder-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="an-builder-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Judul Grafik *</label>
+          <input type="text" id="an-b-title" class="form-control" placeholder="Mis. Penjualan per Sales Rep (Jakarta)" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sumber Tabel Supabase *</label>
+          <select id="an-b-table" class="form-control" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Kelompokkan Berdasarkan (Sumbu X / Irisan) *</label>
+            <select id="an-b-group" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Agregasi *</label>
+            <select id="an-b-agg" class="form-control">
+              <option value="count">Jumlah Baris (Count)</option>
+              <option value="sum">Total Nilai (Sum)</option>
+              <option value="avg">Rata-rata</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" id="an-b-val-wrap" style="display:none;">
+            <label class="form-label">Kolom Nilai Numerik</label>
+            <select id="an-b-val" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipe Grafik Awal</label>
+            <select id="an-b-type" class="form-control">
+              <option value="pie">Grafik Lingkaran (Pie)</option>
+              <option value="doughnut">Grafik Donat</option>
+              <option value="bar">Batang Vertikal</option>
+              <option value="bar_h">Batang Horizontal</option>
+              <option value="line">Grafik Garis</option>
+              <option value="area">Grafik Area</option>
+              <option value="polarArea">Area Polar</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="an-builder-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-pie"></i> Tampilkan Grafik</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Panduan Analytics -->
+<div class="modal-overlay" id="an-help-modal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="fa-solid fa-circle-question" style="color:var(--primary);margin-right:8px;"></i>Panduan Studio Analitik</h3>
+      <button type="button" class="modal-close" id="an-help-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="font-size:0.84rem;line-height:1.6;color:var(--text-secondary);">
+      <ul style="padding-left:18px;display:flex;flex-direction:column;gap:8px;">
+        <li><strong>Satu Data, Satu Grafik Fokus:</strong> Klik sumber data atau metrik di panel kiri untuk langsung menampilkan 1 grafik besar interaktif dari data live Supabase.</li>
+        <li><strong>Multi-Tab:</strong> Klik ikon <strong>+</strong> di sisi kiri untuk membuka beberapa grafik sekaligus di tab terpisah tanpa kehilangan tampilan sebelumnya.</li>
+        <li><strong>Ubah Tipe Grafik &amp; Warna:</strong> Gunakan toolbar atas untuk mengganti antara <em>Pie, Grafik Donat, Bar, Horizontal Bar, Line, Area,</em> dan <em>Area Polar</em> serta palet warna secara instan.</li>
+        <li><strong>Interaksi Legenda:</strong> Klik item mana saja di legenda kanan untuk menyembunyikan/menampilkan irisan atau batang tersebut.</li>
+        <li><strong>Ekspor &amp; Simpan:</strong> Simpan konfigurasi grafik favorit ke Bookmark, unduh grafik sebagai PNG atau PDF, ekspor tabel agregasi ke CSV, atau gunakan tombol <strong>Ekspor</strong> di kanan atas untuk mengunduh seluruh grafik beserta rincian datanya dalam satu file PDF.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Progres Ekspor Seluruh Grafik & Rincian Data -->
+<div class="modal-overlay" id="an-export-modal" aria-hidden="true">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="fa-solid fa-file-export" style="color:var(--primary);margin-right:8px;"></i>Mengekspor Seluruh Grafik &amp; Rincian Data</h3>
+      <button type="button" class="modal-close" id="an-export-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <p id="an-export-status" style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Menyiapkan data dari seluruh 20 sumber ERP di Supabase...</p>
+      <div class="an-exp-bar-wrap">
+        <div class="an-exp-bar-fill" id="an-export-bar" style="width:0%;"></div>
+      </div>
+      <div class="an-exp-meta">
+        <span id="an-export-detail" class="text-muted">Memuat tabel...</span>
+        <strong id="an-export-pct">0%</strong>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="an-export-cancel">Batal</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/analytics.js?v=20261270"></script>
+</body>
+</html>

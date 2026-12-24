@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Karyawan - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Manajemen data karyawan. Lihat, tambah, dan edit informasi karyawan.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+        <div class="topbar-divider"></div>
+        <div class="topbar-user">
+          <div class="user-avatar" style="background: var(--primary);">A</div>
+          <div class="user-info">
+            <div class="user-name">Admin</div>
+            <div class="user-email">admin@erp.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Karyawan</h1>
+        <p class="page-subtitle">Kelola data seluruh karyawan, penempatan cabang, dan informasi penggajian</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-primary" onclick="openAddModal()">
+          <i class="fa-solid fa-plus"></i> Tambah Karyawan
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- Summary Cards -->
+      <div class="stat-cards" id="emp-stat-cards" style="grid-template-columns:repeat(4,1fr)">
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-users"></i> Total Karyawan</div>
+          <div class="stat-value" id="s-total">-</div>
+        </div>
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i> Aktif</div>
+          <div class="stat-value" id="s-active" style="color:var(--success)">-</div>
+        </div>
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-building"></i> Departemen</div>
+          <div class="stat-value" id="s-dept">-</div>
+        </div>
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-map-pin"></i> Lokasi Cabang</div>
+          <div class="stat-value" id="s-branch">-</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-toolbar">
+          <span class="table-title">Daftar Karyawan</span>
+          <span class="table-count" id="emp-count">-</span>
+          <div class="table-actions">
+            <div class="input-search">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+              <input type="text" id="search-input" placeholder="Cari nama / ID / jabatan...">
+            </div>
+            <select class="filter-select" id="filter-dept" onchange="applyFilters()">
+              <option value="">Semua Departemen</option>
+            </select>
+            <select class="filter-select" id="filter-branch" onchange="applyFilters()">
+              <option value="">Semua Cabang</option>
+            </select>
+            <select class="filter-select" id="filter-type" onchange="applyFilters()">
+              <option value="">Semua Tipe</option>
+              <option>Permanent</option>
+              <option>Contract</option>
+              <option>Probation</option>
+            </select>
+            <select class="filter-select" id="filter-status" onchange="applyFilters()">
+              <option value="">Semua Status</option>
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Karyawan</th>
+              <th>Departemen</th>
+              <th>Jabatan</th>
+              <th>Tipe</th>
+              <th>Cabang</th>
+              <th>Tgl Masuk</th>
+              <th class="text-right">Gaji Pokok</th>
+              <th>Status</th>
+              <th style="text-align:center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="emp-tbody">
+            <tr><td colspan="9"><div class="empty-state" style="padding:32px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.8rem;margin-bottom:12px"></i><p>Memuat data karyawan...</p></div></td></tr>
+          </tbody>
+        </table>
+        <div class="table-pagination">
+          <span id="pagination-info">-</span>
+          <div class="pagination-btns" id="pagination-btns"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Add/Edit Karyawan -->
+<div class="modal-overlay" id="emp-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">Tambah Karyawan</h2>
+      <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="modal-mode" value="add">
+      <input type="hidden" id="modal-emp-idx">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Employee ID *</label>
+          <input class="form-control" id="f-employee-id" placeholder="EMP-0151">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Lengkap *</label>
+          <input class="form-control" id="f-full-name" placeholder="Nama lengkap">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender</label>
+          <select class="form-control" id="f-gender">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-control" type="email" id="f-email" placeholder="nama@nusantara-erp.co.id">
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. Telepon</label>
+          <input class="form-control" id="f-phone" placeholder="+62812...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departemen *</label>
+          <select class="form-control" id="f-department">
+            <option value="">Pilih departemen</option>
+            <option>Customer Support</option>
+            <option>Engineering</option>
+            <option>Finance &amp; Accounting</option>
+            <option>Human Resources</option>
+            <option>IT &amp; Infrastructure</option>
+            <option>Operations &amp; Supply Chain</option>
+            <option>Product</option>
+            <option>Sales &amp; Marketing</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jabatan</label>
+          <input class="form-control" id="f-job-title" placeholder="Jabatan">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipe Karyawan</label>
+          <select class="form-control" id="f-employment-type">
+            <option>Permanent</option>
+            <option>Contract</option>
+            <option>Probation</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lokasi Cabang</label>
+          <select class="form-control" id="f-branch">
+            <option>Jakarta HQ</option>
+            <option>Bandung Office</option>
+            <option>Surabaya Branch</option>
+            <option>Medan Branch</option>
+            <option>Tangerang Hub</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Masuk (Hire Date)</label>
+          <input class="form-control" type="date" id="f-hire-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="f-status">
+            <option>Active</option>
+            <option>Inactive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Manager ID</label>
+          <input class="form-control" id="f-manager-id" placeholder="EMP-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Pokok (IDR)</label>
+          <input class="form-control" type="number" id="f-salary" placeholder="15000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Bank</label>
+          <select class="form-control" id="f-bank-name">
+            <option value="">-- Pilih Bank --</option>
+            <option>BCA</option>
+            <option>Mandiri</option>
+            <option>BRI</option>
+            <option>BNI</option>
+            <option>CIMB Niaga</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. Rekening Bank</label>
+          <input class="form-control" id="f-bank-acc" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label class="form-label">NPWP</label>
+          <input class="form-control" id="f-npwp" placeholder="00.000.000.0-000.000">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" id="btn-save" onclick="saveEmployee()">
+        <i class="fa-solid fa-floppy-disk"></i> Simpan
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detail Karyawan -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h2 class="modal-title">Detail Karyawan</h2>
+      <button class="modal-close" onclick="closeDetailModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="detail-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDetailModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/employees.js?v=20261267"></script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Dashboard - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Dashboard utama ERP HR System. Lihat ringkasan karyawan, absensi, pelamar, dan penggajian.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/dashboard-extra.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="search-bar">
+        <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+        <input type="text" placeholder="Cari karyawan, laporan...">
+      </div>
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Refresh" onclick="loadDashboard(); loadBusinessDashboard()"><i class="fa-solid fa-arrows-rotate"></i></button>
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i><span class="notif-dot"></span></button>
+        <div class="topbar-divider"></div>
+        <div class="topbar-user">
+          <div class="user-avatar" style="background: var(--primary);">A</div>
+          <div class="user-info">
+            <div class="user-name">Admin</div>
+            <div class="user-email">admin@erp.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header" id="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title" id="greeting">Memuat...</h1>
+      </div>
+      <div class="dash-clock-widget" id="dash-clock-widget" data-i18n-ignore="true" aria-live="off">
+        <div class="dash-clock-time" id="dash-clock-time">--:--<span class="dash-clock-sec">:00</span></div>
+        <div class="dash-clock-date" id="dash-clock-date">
+          <i class="fa-regular fa-calendar"></i>
+          <span id="dash-clock-date-text">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notice Banner -->
+    <div class="notice-banner" id="notice-banner">
+      <i class="fa-solid fa-circle-info"></i>
+      <span>Optimalkan pengalaman ERP Anda — lacak absensi, kelola tim, dan efisienkan operasional HR sekarang!</span>
+      <button class="notice-close" onclick="document.getElementById('notice-banner').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Page Body -->
+    <div class="page-body">
+
+      <!-- HR Mini Cards -->
+      <div class="mini-cards" id="stat-cards">
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+      </div>
+
+      <!-- ============ RINGKASAN BISNIS ============ -->
+      <div class="section-heading">
+        <h2>Ringkasan Bisnis</h2>
+        <span>Finance • Sales • Purchasing • Inventory</span>
+      </div>
+      <div id="biz-notice"></div>
+
+      <!-- KPI -->
+      <div class="kpi-grid" id="biz-kpis">
+        <div class="kpi-card"><div class="skeleton skeleton-text" style="width:50%;margin-bottom:12px"></div><div class="skeleton skeleton-text" style="height:28px;width:60%"></div></div>
+        <div class="kpi-card"><div class="skeleton skeleton-text" style="width:50%;margin-bottom:12px"></div><div class="skeleton skeleton-text" style="height:28px;width:60%"></div></div>
+        <div class="kpi-card"><div class="skeleton skeleton-text" style="width:50%;margin-bottom:12px"></div><div class="skeleton skeleton-text" style="height:28px;width:60%"></div></div>
+      </div>
+
+      <!-- Grafik penjualan + pie inventori -->
+      <div class="biz-grid">
+        <div class="card">
+          <div class="biz-card-head">
+            <div>
+              <div class="biz-card-title">Volume Penjualan dan Profit</div>
+              <div class="biz-card-sub">Penjualan bersih (sebelum PPN) vs profit setelah HPP</div>
+            </div>
+            <select class="dash-select" id="sv-mode" aria-label="Periode grafik">
+              <option value="month">Bulanan</option>
+              <option value="week">Mingguan</option>
+            </select>
+          </div>
+          <div class="biz-chart"><canvas id="salesProfitChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="biz-card-head">
+            <div>
+              <div class="biz-card-title">Stok Inventori</div>
+              <div class="biz-card-sub">Berdasarkan nilai persediaan</div>
+            </div>
+            <select class="dash-select" id="inv-wh" aria-label="Pilih gudang"></select>
+          </div>
+          <div class="biz-chart pie"><canvas id="invPieChart"></canvas></div>
+          <div class="pie-caption" id="inv-caption">Semua Gudang</div>
+          <div class="pie-legend" id="inv-legend"></div>
+        </div>
+      </div>
+
+      <!-- Finance + Purchasing -->
+      <div class="biz-grid even">
+        <div class="card">
+          <div class="biz-card-head">
+            <div>
+              <div class="biz-card-title">Arus Kas per Bulan</div>
+              <div class="biz-card-sub">Kas masuk, kas keluar, dan beban operasional</div>
+            </div>
+            <a href="finance.html" class="btn btn-sm btn-secondary">Lihat Finance</a>
+          </div>
+          <div class="biz-chart"><canvas id="cashChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="biz-card-head">
+            <div>
+              <div class="biz-card-title">Pembelian per Vendor</div>
+              <div class="biz-card-sub" id="vendor-sub">-</div>
+            </div>
+            <a href="purchasing.html" class="btn btn-sm btn-secondary">Lihat Purchasing</a>
+          </div>
+          <div class="biz-chart"><canvas id="vendorChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Produk terlaris -->
+      <div class="table-container" style="margin-bottom:8px">
+        <div class="table-toolbar">
+          <span class="table-title">Produk Terlaris</span>
+          <span class="table-count" id="bp-count">-</span>
+          <div class="table-actions">
+            <select class="filter-select" id="bp-month" aria-label="Filter bulan"></select>
+            <select class="filter-select" id="bp-cat" aria-label="Filter kategori"></select>
+            <a href="sales.html" class="btn btn-sm btn-secondary">Lihat Sales</a>
+          </div>
+        </div>
+        <table class="bp-table">
+          <thead>
+            <tr>
+              <th>Kode Produk</th>
+              <th>Nama Produk</th>
+              <th>Kategori</th>
+              <th class="text-right">Harga</th>
+              <th class="text-right">Jumlah Terjual</th>
+              <th class="text-right">Total Penjualan</th>
+              <th class="text-right">Stok</th>
+            </tr>
+          </thead>
+          <tbody id="bp-tbody">
+            <tr><td colspan="7"><div class="empty-state" style="padding:28px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;margin-bottom:8px"></i><p>Memuat data...</p></div></td></tr>
+          </tbody>
+        </table>
+        <div class="table-pagination">
+          <span id="bp-pageinfo">-</span>
+          <div class="pagination-btns" id="bp-pagebtns"></div>
+        </div>
+      </div>
+
+      <!-- ============ RINGKASAN CRM ============ -->
+      <div class="section-heading">
+        <h2>Ringkasan Pelanggan (CRM)</h2>
+        <span>Customers • Lead Opportunities • Support Tickets</span>
+      </div>
+      <div class="mini-cards mini-cards-classic" id="crm-kpi-cards" style="margin-bottom:8px;">
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+      </div>
+
+      <!-- ============ RINGKASAN RISK MANAGEMENT ============ -->
+      <div class="section-heading">
+        <h2>Ringkasan Manajemen Risiko</h2>
+        <span>Risk Register • Incidents • Mitigations • KRI • Compliance Audits</span>
+      </div>
+      <div class="mini-cards mini-cards-classic" id="risk-kpi-cards" style="margin-bottom:8px;">
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+        <div class="mini-card"><div class="skeleton" style="width:38px;height:38px"></div><div class="mini-body"><div class="skeleton skeleton-text" style="width:60%"></div><div class="skeleton skeleton-text" style="width:40%"></div></div></div>
+      </div>
+
+      <!-- ============ DETAIL HR ============ -->
+      <div class="section-heading">
+        <h2>Detail HR</h2>
+        <span>Karyawan • Absensi • Rekrutmen • Penggajian</span>
+      </div>
+
+      <!-- Chart + Attendance Report Row -->
+
+      <div class="dashboard-grid">
+
+        <!-- Left: Dept Distribution -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-chart-pie"></i> Karyawan per Departemen</div>
+          </div>
+          <div class="chart-container" style="height:220px">
+            <canvas id="deptChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: Attendance Report -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Laporan Absensi</div>
+            <span style="font-size:0.75rem;color:var(--text-muted)" id="att-period">Oktober 2026</span>
+          </div>
+          <div class="att-report-header" id="att-report-stats">
+            <!-- Loaded by JS -->
+          </div>
+          <div class="chart-container" style="height:160px">
+            <canvas id="attendanceChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Hiring + Recent Payroll -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px" id="recent-grid">
+
+        <!-- Recent Hiring -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-bullseye"></i> Pelamar Terbaru</div>
+            <a href="hiring.html" class="btn btn-sm btn-secondary">Lihat Semua</a>
+          </div>
+          <div id="recent-hiring">
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+          </div>
+        </div>
+
+        <!-- Recent Payroll -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-money-bill-wave"></i> Penggajian Terbaru</div>
+            <a href="payroll.html" class="btn btn-sm btn-secondary">Lihat Semua</a>
+          </div>
+          <div id="recent-payroll">
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+            <div class="skeleton-row"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-badge"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Attendance Table -->
+      <div class="table-container">
+        <div class="table-toolbar">
+          <span class="table-title">Absensi Hari Ini</span>
+          <span class="table-count" id="att-today-count">-</span>
+          <div class="table-actions">
+            <a href="attendance.html" class="btn btn-sm btn-secondary"><i class="fa-solid fa-arrow-right"></i> Lihat Semua</a>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Karyawan</th>
+              <th>Departemen</th>
+              <th>Jam Masuk</th>
+              <th>Jam Keluar</th>
+              <th>Jam Kerja</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="att-today-tbody">
+            <tr><td colspan="6"><div class="empty-state" style="padding:24px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;margin-bottom:8px"></i><p>Memuat data...</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- end page-body -->
+  </main>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/dashboard.js?v=20261267"></script>
+<script src="js/dashboard-business.js?v=20261275"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Risk Mitigation Actions - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Rencana aksi mitigasi risiko, progres penyelesaian, anggaran vs realisasi, dan evaluasi efektivitas.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/crm.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body data-risk-mode="mitigations">
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" id="rm-refresh-btn" title="Muat Ulang Data"><i class="fa-solid fa-arrows-rotate"></i></button>
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Tindakan Mitigasi</h1>
+        <p class="page-subtitle">Pantau rencana tindakan mitigasi, progres penyelesaian, realisasi anggaran, dan efektivitas kontrol</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-primary" id="rm-add-btn">
+          <i class="fa-solid fa-plus"></i> <span id="rm-add-label">Tambah Mitigasi</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="stat-cards" id="rm-summary"></div>
+
+      <div class="table-container">
+        <div class="table-toolbar">
+          <span class="table-title" id="rm-table-title">Data Risk Mitigation Actions</span>
+          <span class="table-count" id="rm-count">-</span>
+          <div class="table-actions">
+            <div class="input-search">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+              <input type="text" id="rm-search" placeholder="Cari aksi mitigasi...">
+            </div>
+            <span id="rm-filters" style="display:contents"></span>
+          </div>
+        </div>
+        <div class="crm-table-scroll">
+          <table>
+            <thead id="rm-thead"></thead>
+            <tbody id="rm-tbody">
+              <tr><td colspan="10"><div class="empty-state" style="padding:36px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.6rem;margin-bottom:10px"></i><p>Memuat data Risk Mitigation Actions dari Supabase...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-pagination">
+          <span id="rm-pageinfo">-</span>
+          <div class="pagination-btns" id="rm-pagebtns"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="rm-detail-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="rm-detail-title">Detail Aksi Mitigasi</h2>
+      <button type="button" class="modal-close" id="rm-detail-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="rm-detail-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="rm-detail-close-btn">Tutup</button>
+      <button type="button" class="btn btn-primary" id="rm-detail-edit-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rm-form-modal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="rm-form-title">Tambah Aksi Mitigasi</h2>
+      <button type="button" class="modal-close" id="rm-form-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="rm-form">
+      <div class="modal-body"><div class="crm-form-grid" id="rm-form-fields"></div></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="rm-form-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="rm-form-submit"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rm-del-modal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h2 class="modal-title">Konfirmasi Hapus</h2>
+      <button type="button" class="modal-close" id="rm-del-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body"><p id="rm-del-text" style="font-size:0.88rem;color:var(--text-secondary);line-height:1.6"></p></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="rm-del-cancel">Batal</button>
+      <button type="button" class="btn btn-danger" id="rm-del-confirm"><i class="fa-solid fa-trash"></i> Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/risk.js?v=20261253"></script>
+</body>
+</html>

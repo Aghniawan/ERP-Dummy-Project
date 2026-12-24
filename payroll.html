@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Penggajian - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Kelola dan pantau penggajian karyawan. Lihat detail gaji, tunjangan, bonus, dan potongan.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+        <div class="topbar-divider"></div>
+        <div class="topbar-user">
+          <div class="user-avatar" style="background: var(--primary);">A</div>
+          <div class="user-info">
+            <div class="user-name">Admin</div>
+            <div class="user-email">admin@erp.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Penggajian</h1>
+        <p class="page-subtitle">Laporan slip gaji bulanan, rekap kehadiran, lembur, bonus, BPJS, dan PPh 21</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn btn-primary" onclick="openAddPayModal()">
+          <i class="fa-solid fa-plus"></i> Tambah Penggajian
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- Summary Cards -->
+      <div class="payroll-summary-grid" id="payroll-summary">
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-money-bill-wave"></i> Total Gaji Bersih</div>
+          <div class="stat-value" id="ps-net">-</div>
+        </div>
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-money-bills"></i> Total Gaji Kotor</div>
+          <div class="stat-value" id="ps-gross">-</div>
+        </div>
+        <div class="card stat-card">
+          <div class="card-title"><i class="fa-solid fa-scissors"></i> Total Potongan</div>
+          <div class="stat-value" id="ps-deduct" style="color:var(--danger)">-</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-toolbar">
+          <span class="table-title">Data Penggajian</span>
+          <span class="table-count" id="pay-count">-</span>
+          <div class="table-actions">
+            <div class="input-search">
+              <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+              <input type="text" id="pay-search" placeholder="Cari nama / ID / jabatan...">
+            </div>
+            <select class="filter-select" id="pay-period-filter" onchange="applyPayFilters()">
+              <option value="">Semua Periode</option>
+            </select>
+            <select class="filter-select" id="pay-dept-filter" onchange="applyPayFilters()">
+              <option value="">Semua Departemen</option>
+            </select>
+            <select class="filter-select" id="pay-status-filter" onchange="applyPayFilters()">
+              <option value="">Semua Status</option>
+              <option>Paid</option>
+              <option>Pending</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Karyawan</th>
+              <th>Departemen</th>
+              <th>Periode</th>
+              <th class="text-right">Gaji Pokok</th>
+              <th class="text-right">Tunjangan</th>
+              <th class="text-right">Lembur &amp; Bonus</th>
+              <th class="text-right">Gaji Kotor</th>
+              <th class="text-right">Potongan</th>
+              <th class="text-right">Gaji Bersih</th>
+              <th>Status</th>
+              <th>Tgl Bayar</th>
+              <th style="text-align:center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="pay-tbody">
+            <tr><td colspan="12"><div class="empty-state" style="padding:32px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.8rem;margin-bottom:12px"></i><p>Memuat data penggajian...</p></div></td></tr>
+          </tbody>
+        </table>
+        <div class="table-pagination">
+          <span id="pay-pagination-info">-</span>
+          <div class="pagination-btns" id="pay-pagination-btns"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal: Detail Payroll -->
+<div class="modal-overlay" id="pay-detail-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h2 class="modal-title">Detail Slip Penggajian</h2>
+      <button class="modal-close" onclick="closePayDetail()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="pay-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePayDetail()">Tutup</button>
+      <button class="btn btn-primary" onclick="editPayFromDetail()"><i class="fa-solid fa-pen"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Payroll -->
+<div class="modal-overlay" id="pay-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="pay-modal-title">Tambah Penggajian</h2>
+      <button class="modal-close" onclick="closePayModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pay-mode" value="add">
+      <input type="hidden" id="pay-idx">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Payroll ID *</label>
+          <input class="form-control" id="pf-pay-id" placeholder="PAY-202612-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Periode Bulan (YYYY-MM) *</label>
+          <input class="form-control" id="pf-period" placeholder="2026-12">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Employee ID</label>
+          <input class="form-control" id="pf-emp-id" placeholder="EMP-0001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nama Karyawan *</label>
+          <input class="form-control" id="pf-name" placeholder="Nama lengkap">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Departemen *</label>
+          <select class="form-control" id="pf-dept">
+            <option value="">Pilih departemen</option>
+            <option>Customer Support</option>
+            <option>Engineering</option>
+            <option>Finance &amp; Accounting</option>
+            <option>Human Resources</option>
+            <option>IT &amp; Infrastructure</option>
+            <option>Operations &amp; Supply Chain</option>
+            <option>Product</option>
+            <option>Sales &amp; Marketing</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jabatan</label>
+          <input class="form-control" id="pf-job-title" placeholder="HR Manager">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hari Kerja / Hadir</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <input class="form-control" type="number" id="pf-sched-days" placeholder="Jadwal (22)">
+            <input class="form-control" type="number" id="pf-present-days" placeholder="Hadir (22)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telat / Cuti / Absen / Jam Lembur</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+            <input class="form-control" type="number" id="pf-late-days" placeholder="Telat" title="Hari Terlambat">
+            <input class="form-control" type="number" id="pf-leave-days" placeholder="Cuti" title="Hari Cuti">
+            <input class="form-control" type="number" id="pf-absent-days" placeholder="Absen" title="Hari Absen">
+            <input class="form-control" type="number" step="0.5" id="pf-ot-hours" placeholder="Jam OT" title="Jam Lembur">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Pokok (IDR)</label>
+          <input class="form-control" type="number" id="pf-basic" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tunjangan (IDR)</label>
+          <input class="form-control" type="number" id="pf-allowance" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Upah Lembur (IDR)</label>
+          <input class="form-control" type="number" id="pf-overtime" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bonus (IDR)</label>
+          <input class="form-control" type="number" id="pf-bonus" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Kotor (IDR)</label>
+          <input class="form-control" type="number" id="pf-gross" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">BPJS Kesehatan (IDR)</label>
+          <input class="form-control" type="number" id="pf-bpjs-kes" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">BPJS Ketenagakerjaan (IDR)</label>
+          <input class="form-control" type="number" id="pf-bpjs-tk" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Potongan Telat &amp; Absen (IDR)</label>
+          <input class="form-control" type="number" id="pf-late-deduct" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">PPh 21 (IDR)</label>
+          <input class="form-control" type="number" id="pf-tax" placeholder="0" oninput="recalcPayForm()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Potongan (IDR)</label>
+          <input class="form-control" type="number" id="pf-deduct" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gaji Bersih (IDR)</label>
+          <input class="form-control" type="number" id="pf-net" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status Pembayaran</label>
+          <select class="form-control" id="pf-status">
+            <option>Paid</option>
+            <option>Pending</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Pembayaran</label>
+          <input class="form-control" type="date" id="pf-date">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePayModal()">Batal</button>
+      <button class="btn btn-primary" id="pay-save-btn" onclick="savePayroll()">
+        <i class="fa-solid fa-floppy-disk"></i> Simpan
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/payroll.js?v=20261267"></script>
+</body>
+</html>

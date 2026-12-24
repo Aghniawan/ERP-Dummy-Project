@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Login - ERP System HR</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Masuk ke sistem ERP HR Anda. Kelola karyawan, absensi, penggajian, dan rekrutmen.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/auth.js?v=20261268"></script>
+  <style>
+    body { margin: 0; padding: 0; }
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+    .pw-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); cursor: pointer; font-size: 13px; }
+    .pw-wrap { position: relative; }
+  </style>
+</head>
+<body>
+<div class="login-page" style="background-image: url('assets/landingpage.png');">
+
+  <!-- Left: Login & Register Form Panel -->
+  <div class="login-left">
+    <!-- Brand Header -->
+    <div class="login-brand-header">
+      <img src="assets/logo.png" alt="Logo ERP" class="login-logo-img">
+      <div class="login-brand-text">
+        <span class="login-brand-name">ERP System</span>
+        <span class="login-brand-tag">Enterprise Resource Planning</span>
+      </div>
+    </div>
+
+    <!-- Form Container -->
+    <div class="login-form-wrap">
+      <h1 class="login-title">Selamat Datang</h1>
+      <p class="login-sub">Masuk ke sistem ERP untuk mengelola operasional perusahaan</p>
+
+      <!-- Tabs -->
+      <div class="login-tabs">
+        <button class="login-tab active" id="tab-signin" onclick="switchTab('signin')">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Masuk
+        </button>
+        <button class="login-tab" id="tab-signup" onclick="switchTab('signup')">
+          <i class="fa-solid fa-user-plus"></i> Daftar
+        </button>
+      </div>
+
+      <!-- Alert -->
+      <div class="login-error" id="login-error"></div>
+      <div class="login-success" id="login-success"></div>
+
+      <!-- Sign In Form -->
+      <div class="form-panel active" id="panel-signin">
+        <div class="form-group">
+          <label class="form-label" for="signin-email">Email</label>
+          <input type="email" id="signin-email" class="form-control" placeholder="nama@perusahaan.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="signin-password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="signin-password" class="form-control" placeholder="Masukkan password" autocomplete="current-password">
+            <i class="fa-solid fa-eye pw-toggle" onclick="togglePw('signin-password', this)"></i>
+          </div>
+        </div>
+        <button class="login-btn" id="btn-signin" onclick="doSignIn()">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          Masuk ke Dashboard
+        </button>
+      </div>
+
+      <!-- Sign Up Form -->
+      <div class="form-panel" id="panel-signup">
+        <div class="form-group">
+          <label class="form-label" for="signup-name">Nama Lengkap</label>
+          <input type="text" id="signup-name" class="form-control" placeholder="Nama Anda">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="signup-email">Email</label>
+          <input type="email" id="signup-email" class="form-control" placeholder="nama@perusahaan.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="signup-password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="signup-password" class="form-control" placeholder="Masukkan password">
+            <i class="fa-solid fa-eye pw-toggle" onclick="togglePw('signup-password', this)"></i>
+          </div>
+          <div class="login-pw-rules" id="signup-pw-rules-box">
+            <div class="login-pw-rules-title">
+              <i class="fa-solid fa-shield-halved"></i> Persyaratan Kombinasi Kata Sandi
+            </div>
+            <ul class="login-pw-rules-list" id="signup-pw-rules"></ul>
+          </div>
+        </div>
+        <button class="login-btn" id="btn-signup" onclick="doSignUp()">
+          <i class="fa-solid fa-user-plus"></i>
+          Buat Akun
+        </button>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:12px;text-align:center;">
+          Setelah mendaftar, cek email Anda untuk konfirmasi.
+        </p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="login-footer-text">
+      &copy; 2026 ERP System • Secure Cloud Access
+    </div>
+  </div>
+
+  <!-- Right: Background Showcase & Subtle Card -->
+  <div class="login-right">
+    <div class="login-showcase-card">
+      <div class="login-showcase-pill">
+        <i class="fa-solid fa-sparkles"></i> All-in-One ERP Platform
+      </div>
+      <div class="login-showcase-title">Kelola Bisnis & SDM Lebih Cerdas</div>
+      <div class="login-showcase-desc">Satu platform terintegrasi untuk HR, Penggajian, Keuangan, Penjualan, Pembelian, dan Inventori.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  clearAlerts();
+}
+
+function showError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('login-success').style.display = 'none';
+}
+function showSuccess(msg) {
+  const el = document.getElementById('login-success');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('login-error').style.display = 'none';
+}
+function clearAlerts() {
+  document.getElementById('login-error').style.display = 'none';
+  document.getElementById('login-success').style.display = 'none';
+}
+
+function togglePw(id, icon) {
+  const input = document.getElementById(id);
+  if (input.type === 'password') {
+    input.type = 'text'; icon.classList.replace('fa-eye', 'fa-eye-slash');
+  } else {
+    input.type = 'password'; icon.classList.replace('fa-eye-slash', 'fa-eye');
+  }
+}
+
+const AUTH_RL_KEY = 'erp_auth_rl_v1';
+const AUTH_MAX_ATTEMPTS = 5;
+const AUTH_LOCK_MS = 120000; // 2 menit
+
+function getAuthRateState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AUTH_RL_KEY) || '{}');
+    return { fails: Number(raw.fails || 0), lockedUntil: Number(raw.lockedUntil || 0) };
+  } catch { return { fails: 0, lockedUntil: 0 }; }
+}
+function recordAuthFailure() {
+  const st = getAuthRateState();
+  st.fails += 1;
+  if (st.fails >= AUTH_MAX_ATTEMPTS) {
+    st.lockedUntil = Date.now() + AUTH_LOCK_MS;
+    st.fails = 0;
+  }
+  try { localStorage.setItem(AUTH_RL_KEY, JSON.stringify(st)); } catch {}
+  return st;
+}
+function resetAuthRateState() {
+  try { localStorage.removeItem(AUTH_RL_KEY); } catch {}
+}
+function checkAuthRateLimit() {
+  const st = getAuthRateState();
+  if (st.lockedUntil && Date.now() < st.lockedUntil) {
+    const sec = Math.ceil((st.lockedUntil - Date.now()) / 1000);
+    return `Terlalu banyak percobaan gagal. Coba lagi dalam ${sec} detik.`;
+  }
+  return '';
+}
+
+async function doSignIn() {
+  if (!isSupabaseConfigured()) {
+    showError('Konfigurasi Supabase belum diisi! Buka js/config.js?v=20261272 dan isi URL & Key Anda.');
+    return;
+  }
+  const rlErr = checkAuthRateLimit();
+  if (rlErr) { showError(rlErr); return; }
+
+  const email = document.getElementById('signin-email').value.trim();
+  const password = document.getElementById('signin-password').value;
+  if (!email || !password) { showError('Email dan password harus diisi.'); return; }
+
+  const btn = document.getElementById('btn-signin');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+  clearAlerts();
+
+  try {
+    await handleLogin(email, password);
+    resetAuthRateState();
+    showSuccess('Login berhasil! Mengarahkan ke dashboard...');
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 900);
+  } catch (err) {
+    const st = recordAuthFailure();
+    let msg = 'Login gagal. Periksa email dan password Anda.';
+    const rawMsg = String(err?.message || '');
+    if (rawMsg.includes('Invalid login credentials')) msg = 'Email atau password salah.';
+    else if (rawMsg.includes('Email not confirmed')) msg = 'Email belum dikonfirmasi. Silakan cek kotak masuk email Anda.';
+    else if (rawMsg.includes('dinonaktifkan')) msg = rawMsg;
+    else if (rawMsg.toLowerCase().includes('rate limit') || rawMsg.toLowerCase().includes('too many')) msg = 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+    if (st.lockedUntil && Date.now() < st.lockedUntil) {
+      msg += ' Akses login dikunci sementara selama 2 menit.';
+    }
+    showError(msg);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Masuk ke Dashboard';
+  }
+}
+
+let _publicPasswordPolicyOverride = null;
+
+function getActivePasswordPolicy() {
+  const sec = _publicPasswordPolicyOverride || (typeof getErpSettings === 'function' ? getErpSettings()?.security : null) || {};
+  const minLen = Math.max(6, Math.min(32, Number(sec.minPasswordLength) || 8));
+  const rules = [
+    {
+      id: 'minLen',
+      label: `Minimal ${minLen} karakter`,
+      test: (pw) => pw.length >= minLen,
+    },
+  ];
+  if (sec.requireUppercase !== false) {
+    rules.push({
+      id: 'upper',
+      label: 'Mengandung huruf kapital (A–Z)',
+      test: (pw) => /[A-Z]/.test(pw),
+    });
+  }
+  if (sec.requireNumber !== false) {
+    rules.push({
+      id: 'number',
+      label: 'Mengandung angka (0–9)',
+      test: (pw) => /[0-9]/.test(pw),
+    });
+  }
+  if (sec.requireSymbol === true) {
+    rules.push({
+      id: 'symbol',
+      label: 'Mengandung simbol / karakter khusus (!@#$%^&*)',
+      test: (pw) => /[^A-Za-z0-9]/.test(pw),
+    });
+  }
+  return { minLen, rules };
+}
+
+function renderSignupPasswordRules() {
+  const list = document.getElementById('signup-pw-rules');
+  const pwInput = document.getElementById('signup-password');
+  if (!list) return;
+  const { minLen, rules } = getActivePasswordPolicy();
+  if (pwInput) pwInput.placeholder = `Minimal ${minLen} karakter`;
+  const curVal = pwInput ? pwInput.value : '';
+  list.innerHTML = rules.map(r => {
+    const ok = r.test(curVal);
+    return `
+      <li class="login-pw-rule-item${ok ? ' met' : ''}" data-pw-rule="${r.id}">
+        <input type="checkbox" tabindex="-1" aria-hidden="true" ${ok ? 'checked' : ''} onclick="return false;">
+        <span>${erpEsc(r.label)}</span>
+      </li>`;
+  }).join('');
+}
+
+function updateSignupPasswordChecklist() {
+  const pwInput = document.getElementById('signup-password');
+  const list = document.getElementById('signup-pw-rules');
+  if (!pwInput || !list) return;
+  const val = pwInput.value;
+  const { rules } = getActivePasswordPolicy();
+  rules.forEach(r => {
+    const li = list.querySelector(`[data-pw-rule="${r.id}"]`);
+    if (!li) return;
+    const ok = r.test(val);
+    li.classList.toggle('met', ok);
+    const chk = li.querySelector('input[type="checkbox"]');
+    if (chk) chk.checked = ok;
+  });
+}
+
+async function doSignUp() {
+  if (!isSupabaseConfigured()) {
+    showError('Konfigurasi Supabase belum diisi! Buka js/config.js?v=20261272 terlebih dahulu.');
+    return;
+  }
+  const rlErr = checkAuthRateLimit();
+  if (rlErr) { showError(rlErr); return; }
+
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  if (!name || !email || !password) { showError('Semua field harus diisi.'); return; }
+  if (name.length < 2 || name.length > 80) { showError('Nama lengkap harus antara 2 hingga 80 karakter.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Format email tidak valid.'); return; }
+
+  const { rules } = getActivePasswordPolicy();
+  const unmet = rules.filter(r => !r.test(password));
+  if (unmet.length) {
+    showError('Kata sandi belum memenuhi syarat: ' + unmet.map(r => r.label).join(', ') + '.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-signup');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mendaftarkan...';
+  clearAlerts();
+
+  try {
+    const data = await handleRegister(email, password, name);
+    resetAuthRateState();
+    if (data.session) {
+      localStorage.setItem('erp_user', JSON.stringify({ id: data.user.id, email, name, role: 'Operations Staff' }));
+      showSuccess('Akun berhasil dibuat! Mengarahkan ke dashboard...');
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
+    } else {
+      showSuccess('Akun berhasil dibuat! Cek email Anda untuk konfirmasi, lalu kembali masuk.');
+      switchTab('signin');
+    }
+  } catch (err) {
+    console.error('Register error detail:', err);
+    recordAuthFailure();
+    let msg = 'Pendaftaran gagal. Silakan periksa kembali data Anda.';
+    const errMsg = String(err?.message || '').toLowerCase();
+    if (errMsg.includes('already registered') || errMsg.includes('already exists'))
+      msg = 'Email ini sudah terdaftar. Silakan masuk.';
+    else if (errMsg.includes('password'))
+      msg = 'Kata sandi belum memenuhi kebijakan keamanan sistem.';
+    else if (errMsg.includes('email'))
+      msg = 'Format email tidak valid.';
+    else if (errMsg.includes('rate limit') || errMsg.includes('too many'))
+      msg = 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+    showError(msg);
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Buat Akun';
+  }
+}
+
+// Tampilkan alasan redirect jika sesi habis / dicabut / akun dinonaktifkan
+(function showRedirectReason() {
+  try {
+    const reason = new URLSearchParams(window.location.search).get('reason');
+    if (reason === 'session_expired') showError('Sesi Anda telah berakhir. Silakan masuk kembali.');
+    else if (reason === 'revoked') showError('Sesi perangkat ini telah dikeluarkan dari perangkat lain. Silakan masuk kembali.');
+    else if (reason === 'idle_timeout') showError('Sesi berakhir otomatis karena tidak ada aktivitas.');
+    else if (reason === 'inactive') showError('Akun Anda sedang dinonaktifkan oleh Administrator.');
+  } catch {}
+})();
+
+// Inisialisasi checklist kebijakan kata sandi (prioritas RPC aman get_public_password_policy)
+document.getElementById('signup-password')?.addEventListener('input', updateSignupPasswordChecklist);
+renderSignupPasswordRules();
+(async () => {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const { data: rpcPol, error } = await db.rpc('get_public_password_policy');
+    if (!error && rpcPol && typeof rpcPol === 'object') {
+      _publicPasswordPolicyOverride = rpcPol;
+      renderSignupPasswordRules();
+      return;
+    }
+  } catch {}
+  if (typeof syncSettingsFromSupabase === 'function') {
+    syncSettingsFromSupabase().then(() => renderSignupPasswordRules()).catch(() => {});
+  }
+})();
+
+// Cek kalau sudah login
+(async () => {
+  if (!isSupabaseConfigured()) return;
+  const { data: { session } } = await db.auth.getSession();
+  if (session) window.location.href = 'dashboard.html';
+})();
+
+// Enter key submit
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const activePanel = document.querySelector('.form-panel.active').id;
+    if (activePanel === 'panel-signin') doSignIn();
+    else doSignUp();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Mengalihkan ke Customers - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta http-equiv="refresh" content="0; url=customers.html">
+  <script>
+    (function () {
+      var hash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+      var map = { leads: 'leads.html', tickets: 'tickets.html', customers: 'customers.html' };
+      window.location.replace(map[hash] || 'customers.html');
+    })();
+  </script>
+</head>
+<body>
+  <p>Mengalihkan ke <a href="customers.html">halaman Customers</a>...</p>
+</body>
+</html>

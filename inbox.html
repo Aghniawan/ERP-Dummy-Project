@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Inbox - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Pusat komunikasi internal, diskusi dokumen ERP, notifikasi real-time, dan antrean persetujuan dalam satu layar.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/inbox.css?v=20261272">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <!-- Top Bar (Tanpa search bar header, selaras halaman data lainnya) -->
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button type="button" class="icon-btn" id="ibx-refresh-btn" title="Muat Ulang Data Inbox dari Supabase" aria-label="Muat Ulang Data Inbox">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <button type="button" class="icon-btn" id="ibx-shortcuts-btn" title="Pintasan Papan Ketik (?)" aria-label="Pintasan Keyboard">
+          <i class="fa-regular fa-keyboard"></i>
+        </button>
+        <button type="button" class="icon-btn" title="Notifikasi" aria-label="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+      </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header ibx-page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Kotak Masuk</h1>
+        <p class="page-subtitle">Ruang kerja komunikasi internal, diskusi dokumen ERP, notifikasi waktu nyata, &amp; antrean persetujuan</p>
+      </div>
+      <div class="page-header-actions ibx-header-right">
+        <div class="ibx-hdr-counters" id="ibx-hdr-counters" aria-label="Ringkasan Counter Inbox">
+          <button type="button" class="ibx-hdr-stat blue" id="ibx-stat-btn-unread" data-stat-filter="unread" title="Belum Dibaca — Tersinkron real-time dengan sidebar">
+            <i class="fa-solid fa-envelope-open-text"></i>
+            <span class="ibx-hdr-stat-label">Belum Dibaca</span>
+            <strong class="ibx-hdr-stat-val" id="ibx-kpi-unread">-</strong>
+          </button>
+          <button type="button" class="ibx-hdr-stat purple" id="ibx-stat-btn-approval" data-stat-filter="approval" title="Menunggu Persetujuan">
+            <i class="fa-solid fa-stamp"></i>
+            <span class="ibx-hdr-stat-label">Persetujuan</span>
+            <strong class="ibx-hdr-stat-val" id="ibx-kpi-approval">-</strong>
+          </button>
+          <button type="button" class="ibx-hdr-stat amber" id="ibx-stat-btn-urgent" data-stat-filter="urgent" title="Prioritas Mendesak">
+            <i class="fa-solid fa-fire-flame-curved"></i>
+            <span class="ibx-hdr-stat-label">Mendesak</span>
+            <strong class="ibx-hdr-stat-val" id="ibx-kpi-urgent">-</strong>
+          </button>
+          <button type="button" class="ibx-hdr-stat green" id="ibx-stat-btn-total" data-stat-filter="all" title="Total Pesan & Thread">
+            <i class="fa-solid fa-comments"></i>
+            <span class="ibx-hdr-stat-label">Total</span>
+            <strong class="ibx-hdr-stat-val" id="ibx-kpi-total">-</strong>
+          </button>
+        </div>
+        <div class="ibx-header-btns">
+          <button type="button" class="btn btn-secondary btn-sm" id="ibx-mark-all-btn" title="Tandai seluruh pesan aktif di halaman ini sebagai sudah dibaca">
+            <i class="fa-solid fa-check-double"></i> Tandai Dibaca
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-body ibx-page-body">
+
+      <!-- Mobile Category Strip (hanya tampil di mobile/tablet) -->
+      <div class="ibx-mobile-tabs" id="ibx-mobile-tabs" aria-label="Kategori Inbox Mobile"></div>
+
+      <!-- Single-Page Split-Pane Workspace (3 Panel Desktop) -->
+      <div class="ibx-workspace" id="ibx-workspace">
+
+        <!-- PANEL 1 (KIRI): Navigasi Kategori & Filter Modul ERP (Collapsible) -->
+        <aside class="ibx-nav-panel" id="ibx-nav-panel" aria-label="Navigasi Kategori Inbox">
+          <div class="ibx-nav-top">
+            <button type="button" class="btn btn-primary btn-sm ibx-compose-rail-btn" id="ibx-compose-rail-btn" title="Tulis Pesan Baru (C)">
+              <i class="fa-solid fa-plus"></i>
+              <span class="ibx-nav-text">Pesan Baru</span>
+            </button>
+            <button type="button" class="ibx-icon-btn" id="ibx-collapse-nav-btn" title="Ciutkan / Perluas Panel Kategori" aria-label="Ciutkan atau Perluas Panel Kategori">
+              <i class="fa-solid fa-angles-left"></i>
+            </button>
+          </div>
+
+          <div class="ibx-nav-scroll">
+            <div class="ibx-nav-section-label">Kotak &amp; Kategori</div>
+            <div class="ibx-folder-list" id="ibx-folder-list">
+              <button type="button" class="ibx-folder-btn active" data-tab="all" title="Semua Pesan Aktif">
+                <i class="fa-solid fa-inbox"></i>
+                <span class="ibx-nav-text">Semua Pesan</span>
+                <span class="ibx-cnt" id="cnt-tab-all">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="unread" title="Pesan Belum Dibaca">
+                <i class="fa-solid fa-envelope"></i>
+                <span class="ibx-nav-text">Belum Dibaca</span>
+                <span class="ibx-cnt unread" id="cnt-tab-unread" style="display:none;">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="mentions" title="Menyebut Saya (@Mention)">
+                <i class="fa-solid fa-at"></i>
+                <span class="ibx-nav-text">Menyebut Saya</span>
+                <span class="ibx-cnt" id="cnt-tab-mentions">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="approval" title="Antrean Persetujuan">
+                <i class="fa-solid fa-file-signature"></i>
+                <span class="ibx-nav-text">Persetujuan</span>
+                <span class="ibx-cnt purple" id="cnt-tab-approval">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="internal" title="Pesan Internal & Diskusi Tim">
+                <i class="fa-solid fa-users"></i>
+                <span class="ibx-nav-text">Pesan Internal</span>
+                <span class="ibx-cnt" id="cnt-tab-internal">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="documents" title="Diskusi Terkait Dokumen ERP">
+                <i class="fa-solid fa-file-lines"></i>
+                <span class="ibx-nav-text">Diskusi Dokumen</span>
+                <span class="ibx-cnt" id="cnt-tab-documents">0</span>
+              </button>
+              <div class="ibx-nav-divider"></div>
+              <button type="button" class="ibx-folder-btn" data-tab="sent" title="Pesan Terkirim">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span class="ibx-nav-text">Terkirim</span>
+                <span class="ibx-cnt" id="cnt-tab-sent">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="starred" title="Berbintang / Disematkan">
+                <i class="fa-solid fa-star"></i>
+                <span class="ibx-nav-text">Berbintang</span>
+                <span class="ibx-cnt" id="cnt-tab-starred">0</span>
+              </button>
+              <button type="button" class="ibx-folder-btn" data-tab="archived" title="Arsip / Selesai">
+                <i class="fa-solid fa-box-archive"></i>
+                <span class="ibx-nav-text">Arsip / Selesai</span>
+                <span class="ibx-cnt" id="cnt-tab-archived">0</span>
+              </button>
+            </div>
+
+            <div class="ibx-nav-divider"></div>
+            <div class="ibx-nav-section-row">
+              <span class="ibx-nav-section-label">Filter Modul ERP</span>
+              <button type="button" class="ibx-clear-mod-btn" id="ibx-clear-mod-btn" style="display:none;" title="Hapus filter modul">Reset</button>
+            </div>
+            <div class="ibx-mod-list" id="ibx-mod-list"></div>
+          </div>
+        </aside>
+
+        <!-- PANEL 2 (TENGAH): Daftar Thread, Pencarian Terpadu, Filter & Bulk Actions -->
+        <section class="ibx-list-panel" id="ibx-list-panel" aria-label="Daftar Percakapan Inbox">
+          <div class="ibx-list-header">
+            <div class="ibx-search-row">
+              <div class="ibx-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="ibx-search" placeholder="Cari subjek, pesan, pengirim, atau no. dokumen... (/)" autocomplete="off">
+                <button type="button" class="ibx-search-clear" id="ibx-search-clear" style="display:none;" title="Hapus pencarian" aria-label="Hapus pencarian">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <button type="button" class="ibx-icon-btn" id="ibx-filter-toggle-btn" title="Filter Lanjutan (Prioritas, Tanggal, Status, Lampiran)" aria-label="Filter Lanjutan">
+                <i class="fa-solid fa-sliders"></i>
+              </button>
+            </div>
+
+            <!-- Panel Filter Lanjutan (Tersembunyi hingga diklik atau aktif) -->
+            <div class="ibx-adv-filters" id="ibx-adv-filters" style="display:none;">
+              <div class="ibx-adv-grid">
+                <select id="ibx-f-priority" class="ibx-mini-select" aria-label="Filter Prioritas">
+                  <option value="">Semua Prioritas</option>
+                  <option value="Urgent">Mendesak</option>
+                  <option value="High">Tinggi</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Low">Rendah</option>
+                </select>
+                <select id="ibx-f-read" class="ibx-mini-select" aria-label="Filter Status Baca">
+                  <option value="">Semua Status Baca</option>
+                  <option value="unread">Belum Dibaca</option>
+                  <option value="read">Sudah Dibaca</option>
+                </select>
+                <select id="ibx-f-source" class="ibx-mini-select" aria-label="Filter Sumber / Kategori">
+                  <option value="">Semua Kategori</option>
+                  <option value="Persetujuan">Persetujuan</option>
+                  <option value="Peringatan ERP">Peringatan ERP</option>
+                  <option value="CRM & Support">CRM &amp; Bantuan</option>
+                  <option value="Tim & Diskusi">Tim &amp; Diskusi</option>
+                </select>
+                <select id="ibx-f-approval" class="ibx-mini-select" aria-label="Filter Status Approval">
+                  <option value="">Semua Persetujuan</option>
+                  <option value="Pending">Menunggu</option>
+                  <option value="Approved">Disetujui</option>
+                  <option value="Rejected">Ditolak</option>
+                  <option value="Revision Requested">Minta Revisi</option>
+                </select>
+                <input type="date" id="ibx-f-date-from" class="ibx-mini-select" title="Dari tanggal" aria-label="Dari tanggal">
+                <input type="date" id="ibx-f-date-to" class="ibx-mini-select" title="Sampai tanggal" aria-label="Sampai tanggal">
+              </div>
+              <div class="ibx-adv-footer">
+                <label class="ibx-check-inline">
+                  <input type="checkbox" id="ibx-f-attach">
+                  <span>Hanya yang memiliki lampiran</span>
+                </label>
+                <button type="button" class="ibx-link-btn" id="ibx-f-reset">Reset Filter</button>
+              </div>
+            </div>
+
+            <!-- Bar Ringkasan Daftar / Bulk Actions -->
+            <div class="ibx-list-meta" id="ibx-list-meta">
+              <label class="ibx-check-inline" title="Pilih semua thread yang tampil">
+                <input type="checkbox" id="ibx-select-all">
+                <span id="ibx-list-count">Memuat percakapan...</span>
+              </label>
+              <div class="ibx-list-meta-right">
+                <span class="ibx-live-pill" id="ibx-live-pill" title="Sinkronisasi langsung dengan tabel inbox Supabase">
+                  <span class="ibx-live-dot"></span> Langsung
+                </span>
+              </div>
+            </div>
+
+            <!-- Bulk Action Toolbar (tersembunyi otomatis saat belum ada item dipilih) -->
+            <div class="ibx-bulk-bar" id="ibx-bulk-bar" style="display:none;">
+              <span class="ibx-bulk-count" id="ibx-bulk-count">0 dipilih</span>
+              <div class="ibx-bulk-actions">
+                <button type="button" class="ibx-icon-btn" id="ibx-bulk-read" title="Tandai Dibaca" aria-label="Tandai Dibaca">
+                  <i class="fa-regular fa-envelope-open"></i>
+                </button>
+                <button type="button" class="ibx-icon-btn" id="ibx-bulk-unread" title="Tandai Belum Dibaca" aria-label="Tandai Belum Dibaca">
+                  <i class="fa-regular fa-envelope"></i>
+                </button>
+                <button type="button" class="ibx-icon-btn" id="ibx-bulk-star" title="Bintangi / Sematkan" aria-label="Bintangi">
+                  <i class="fa-regular fa-star"></i>
+                </button>
+                <button type="button" class="ibx-icon-btn" id="ibx-bulk-archive" title="Arsipkan / Tandai Selesai" aria-label="Arsipkan">
+                  <i class="fa-solid fa-box-archive"></i>
+                </button>
+                <button type="button" class="ibx-icon-btn" id="ibx-bulk-clear" title="Batalkan Pilihan" aria-label="Batalkan Pilihan">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thread List Container -->
+          <div class="ibx-list" id="ibx-list">
+            <!-- Loading Skeleton Awal -->
+            <div class="ibx-skeleton-list">
+              <div class="ibx-skeleton-item"><div class="ibx-sk-av"></div><div class="ibx-sk-lines"><div class="ibx-sk-l w60"></div><div class="ibx-sk-l w90"></div><div class="ibx-sk-l w45"></div></div></div>
+              <div class="ibx-skeleton-item"><div class="ibx-sk-av"></div><div class="ibx-sk-lines"><div class="ibx-sk-l w50"></div><div class="ibx-sk-l w85"></div><div class="ibx-sk-l w40"></div></div></div>
+              <div class="ibx-skeleton-item"><div class="ibx-sk-av"></div><div class="ibx-sk-lines"><div class="ibx-sk-l w65"></div><div class="ibx-sk-l w80"></div><div class="ibx-sk-l w55"></div></div></div>
+              <div class="ibx-skeleton-item"><div class="ibx-sk-av"></div><div class="ibx-sk-lines"><div class="ibx-sk-l w55"></div><div class="ibx-sk-l w90"></div><div class="ibx-sk-l w35"></div></div></div>
+            </div>
+          </div>
+
+          <!-- Pagination / Muat Lebih Banyak -->
+          <div class="ibx-load-more-wrap" id="ibx-load-more-wrap" style="display:none;">
+            <button type="button" class="btn btn-secondary btn-sm ibx-load-more-btn" id="ibx-load-more-btn">
+              <i class="fa-solid fa-chevron-down"></i> Muat Lebih Banyak Percakapan
+            </button>
+          </div>
+        </section>
+
+        <!-- PANEL 3 (KANAN): Area Detail Thread, Balasan & Panel Konteks Dokumen -->
+        <section class="ibx-detail-panel" id="ibx-detail-panel" aria-label="Detail Percakapan & Balasan">
+          <div class="ibx-reader" id="ibx-reader">
+            <div class="ibx-empty-reader">
+              <div class="ibx-empty-icon"><i class="fa-regular fa-comments"></i></div>
+              <h3>Pilih percakapan untuk mulai membaca</h3>
+              <p>Klik salah satu thread di panel tengah untuk membuka riwayat pesan kronologis, konteks dokumen ERP, atau tindakan persetujuan langsung.</p>
+            </div>
+          </div>
+          <!-- Panel Informasi Dokumen Terkait (Collapsible, otomatis tersembunyi jika thread tanpa dokumen) -->
+          <aside class="ibx-doc-panel" id="ibx-doc-panel" style="display:none;" aria-label="Informasi Dokumen ERP Terkait"></aside>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL 1: Tulis Pesan Baru (Multi-Penerima, Prioritas, Tautan Dokumen, Lampiran) -->
+<div class="modal-overlay" id="ibx-compose-modal">
+  <div class="modal ibx-compose-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="fa-solid fa-pen-to-square" style="color:var(--primary);margin-right:8px;"></i>Mulai Pesan Baru</h3>
+      <button type="button" class="modal-close" id="ibx-compose-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="ibx-compose-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Kepada (Pengguna / Tim / Departemen) <span style="color:var(--danger)">*</span></label>
+          <div class="ibx-recipient-box" id="ibx-recipient-box">
+            <div class="ibx-recipient-chips" id="ibx-recipient-chips"></div>
+            <input type="text" id="ibx-c-to-input" class="ibx-recipient-input" placeholder="Ketik nama/email lalu Enter, atau pilih cepat di bawah..." list="ibx-directory-datalist" autocomplete="off">
+            <datalist id="ibx-directory-datalist"></datalist>
+          </div>
+          <div class="ibx-quick-recipients" id="ibx-quick-recipients"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select id="ibx-c-cat" class="form-control">
+              <option value="Tim & Diskusi">Tim &amp; Diskusi (Pesan Internal)</option>
+              <option value="Persetujuan">Persetujuan</option>
+              <option value="CRM & Support">CRM &amp; Bantuan</option>
+              <option value="Peringatan ERP">Peringatan ERP</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prioritas</label>
+            <select id="ibx-c-prio" class="form-control">
+              <option value="Low">Rendah</option>
+              <option value="Normal" selected>Normal</option>
+              <option value="High">Tinggi</option>
+              <option value="Urgent">Mendesak</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Subjek <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="ibx-c-subject" class="form-control" placeholder="Contoh: Koordinasi Pembayaran PO-2026-00412" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tautkan Modul ERP (Opsional)</label>
+            <select id="ibx-c-module" class="form-control">
+              <option value="">— Tanpa Tautan Modul —</option>
+              <option value="Finance">Finance</option>
+              <option value="Sales">Sales</option>
+              <option value="Purchasing">Purchasing</option>
+              <option value="Inventory">Inventory</option>
+              <option value="Projects">Projects</option>
+              <option value="Tasks">Tasks</option>
+              <option value="Customers">Customers</option>
+              <option value="Lead Opportunities">Lead Opportunities</option>
+              <option value="Support Tickets">Support Tickets</option>
+              <option value="Hiring">Hiring</option>
+              <option value="Employees">Employees</option>
+              <option value="Payroll">Payroll</option>
+              <option value="Attendance">Attendance</option>
+              <option value="Risk Register">Risk Register</option>
+              <option value="Risk Incidents">Risk Incidents</option>
+              <option value="Mitigation Actions">Mitigation Actions</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor Dokumen / Ref ID (Opsional)</label>
+            <input type="text" id="ibx-c-ref" class="form-control" placeholder="Mis. PO-2026-00105, SO-2026-00010">
+          </div>
+        </div>
+
+        <div class="form-row" id="ibx-c-approval-extra" style="display:none;">
+          <div class="form-group">
+            <label class="form-label">Nominal Persetujuan (Rp, Opsional)</label>
+            <input type="number" id="ibx-c-amount" class="form-control" min="0" step="1000" placeholder="Contoh: 25000000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cabang / Lokasi</label>
+            <input type="text" id="ibx-c-branch" class="form-control" value="Jakarta HQ" placeholder="Jakarta HQ">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="ibx-compose-body-head">
+            <label class="form-label" for="ibx-c-body" style="margin-bottom:0;">Isi Pesan <span style="color:var(--danger)">*</span></label>
+            <div class="ibx-compose-body-tools">
+              <button type="button" class="ibx-c-tool-btn" id="ibx-c-btn-mention" title="Tag seseorang dengan @nama">
+                <i class="fa-solid fa-at"></i> Tag Seseorang
+              </button>
+              <button type="button" class="ibx-c-tool-btn" id="ibx-c-btn-ref" title="Sisipkan referensi dokumen ERP (#KODE)">
+                <i class="fa-solid fa-hashtag"></i> Ref Dokumen
+              </button>
+            </div>
+          </div>
+          <div class="ibx-compose-body-wrap">
+            <div class="ibx-ac-popup ibx-compose-ac-popup" id="ibx-c-ac-popup" style="display:none;"></div>
+            <textarea id="ibx-c-body" class="form-control" rows="5" placeholder="Tulis pesan Anda... Gunakan @nama untuk tag seseorang atau #KODE untuk referensi dokumen." required></textarea>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="ibx-attach-trigger-row">
+            <label class="btn btn-secondary btn-sm ibx-file-label">
+              <i class="fa-solid fa-paperclip"></i> Lampirkan File (Maks 5 MB)
+              <input type="file" id="ibx-c-files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none;">
+            </label>
+            <span class="ibx-file-hint">Mendukung Gambar, PDF, Word, Excel, CSV, TXT</span>
+          </div>
+          <div class="ibx-attach-chips" id="ibx-c-attach-list" style="display:none;"></div>
+        </div>
+
+        <label class="ibx-check-inline ibx-self-copy-opt">
+          <input type="checkbox" id="ibx-c-also-inbox">
+          <span>Juga kirim salinan masuk ke <strong>Kotak Masuk</strong> sebagai pesan <em>Belum Dibaca</em> (counter sidebar naik real-time)</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="ibx-compose-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="ibx-compose-submit">
+          <i class="fa-solid fa-paper-plane"></i> Kirim Pesan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 2: Konfirmasi Aksi Approval (Setujui / Tolak / Minta Revisi) -->
+<div class="modal-overlay" id="ibx-approval-modal">
+  <div class="modal ibx-small-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title" id="ibx-appr-modal-title">Konfirmasi Persetujuan</h3>
+      <button type="button" class="modal-close" id="ibx-appr-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="ibx-appr-form">
+      <div class="modal-body">
+        <div class="ibx-appr-summary" id="ibx-appr-summary"></div>
+        <div class="form-group" style="margin-top:12px;">
+          <label class="form-label" id="ibx-appr-reason-label">Catatan / Alasan</label>
+          <textarea id="ibx-appr-reason" class="form-control" rows="4" placeholder="Tuliskan catatan atau alasan keputusan persetujuan..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="ibx-appr-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="ibx-appr-submit">Konfirmasi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL 3: Pratinjau Cepat Dokumen ERP Terkait -->
+<div class="modal-overlay" id="ibx-doc-preview-modal">
+  <div class="modal ibx-compose-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title" id="ibx-doc-prev-title">Pratinjau Dokumen ERP</h3>
+      <button type="button" class="modal-close" id="ibx-doc-prev-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="ibx-doc-prev-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="ibx-doc-prev-cancel">Tutup</button>
+      <a href="dashboard.html" class="btn btn-primary" id="ibx-doc-prev-open-link">
+        <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka di Modul ERP
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: Pintasan Keyboard -->
+<div class="modal-overlay" id="ibx-shortcuts-modal">
+  <div class="modal ibx-small-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="fa-regular fa-keyboard" style="color:var(--primary);margin-right:8px;"></i>Pintasan Papan Ketik Kotak Masuk</h3>
+      <button type="button" class="modal-close" id="ibx-sc-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="ibx-sc-list">
+        <div class="ibx-sc-row"><span>Fokus ke kolom pencarian</span><kbd>/</kbd></div>
+        <div class="ibx-sc-row"><span>Mulai pesan baru</span><kbd>C</kbd></div>
+        <div class="ibx-sc-row"><span>Pindah ke thread berikutnya / sebelumnya</span><span><kbd>J</kbd> / <kbd>K</kbd></span></div>
+        <div class="ibx-sc-row"><span>Fokus ke composer balasan</span><kbd>R</kbd></div>
+        <div class="ibx-sc-row"><span>Kirim balasan dari composer</span><span><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd></span></div>
+        <div class="ibx-sc-row"><span>Baris baru di composer</span><kbd>Shift+Enter</kbd></div>
+        <div class="ibx-sc-row"><span>Mention pengguna / Referensi dokumen</span><span><kbd>@</kbd> / <kbd>#</kbd></span></div>
+        <div class="ibx-sc-row"><span>Tutup modal atau batalkan kutipan</span><kbd>Esc</kbd></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/inbox.js?v=20261272"></script>
+</body>
+</html>

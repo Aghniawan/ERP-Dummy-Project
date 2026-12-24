@@ -1,0 +1,176 @@
+/* ============================================================
+   CRM.CSS - Gaya Halaman CRM (Customers, Leads, Support Tickets)
+   ============================================================ */
+
+.crm-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-xs);
+  flex-wrap: wrap;
+}
+
+.crm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.crm-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.crm-tab.active {
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+.crm-tab-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-app);
+  color: var(--text-secondary);
+}
+.crm-tab.active .crm-tab-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.crm-table-scroll {
+  overflow-x: auto;
+}
+
+/* Action Icon Buttons in Table */
+.crm-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.crm-act-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-white);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  transition: all var(--transition);
+}
+.crm-act-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+.crm-act-btn.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* Detail Grid inside Modal */
+.crm-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.crm-detail-item {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-grid);
+}
+.crm-detail-item.full {
+  grid-column: span 2;
+}
+.crm-detail-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.crm-detail-val {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+/* Form Grid */
+.crm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.crm-form-grid .form-group {
+  margin-bottom: 0;
+}
+.crm-form-grid .form-group.full {
+  grid-column: span 2;
+}
+
+/* CSAT Stars */
+.crm-csat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--warning);
+}
+
+/* Probability bar */
+.crm-prob-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crm-prob-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+.crm-prob-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 99px;
+}
+
+/* Tier badges */
+.badge-tier-platinum { background: #EDE9FE; color: #6D28D9; }
+.badge-tier-gold     { background: #FEF3C7; color: #B45309; }
+.badge-tier-silver   { background: #F1F5F9; color: #475569; }
+
+[data-theme="dark"] .badge-tier-platinum { background: rgba(124, 58, 237, 0.25); color: #C4B5FD; }
+[data-theme="dark"] .badge-tier-gold     { background: rgba(217, 119, 6, 0.25); color: #FCD34D; }
+[data-theme="dark"] .badge-tier-silver   { background: rgba(148, 163, 184, 0.2); color: #CBD5E1; }
+
+@media (max-width: 720px) {
+  .crm-detail-grid,
+  .crm-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .crm-detail-item.full,
+  .crm-form-grid .form-group.full {
+    grid-column: span 1;
+  }
+}

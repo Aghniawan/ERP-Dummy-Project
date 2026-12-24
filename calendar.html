@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Calendar - Sistem ERP</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <meta name="description" content="Kalender kerja ERP terintegrasi dengan Tasks Supabase — tampilan bulanan & tahunan untuk rencana, tugas, dan deadline.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261267">
+  <link rel="stylesheet" href="css/crm.css?v=20261267">
+  <link rel="stylesheet" href="css/calendar.css?v=20261267">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261272"></script>
+  <script src="js/i18n.js?v=20261273"></script>
+  <script src="js/auth.js?v=20261268"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar" class="sidebar"></div>
+  <main class="main-content">
+
+    <!-- Top Bar (Tanpa search bar header, selaras dengan halaman data lainnya) -->
+    <div class="top-bar">
+      <div class="top-bar-actions">
+        <button class="icon-btn" id="cal-refresh-btn" title="Sinkronkan Ulang Tasks"><i class="fa-solid fa-arrows-rotate"></i></button>
+        <button class="icon-btn" title="Notifikasi"><i class="fa-solid fa-bell"></i></button>
+      </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-title-block">
+        <h1 class="page-title">Kalender</h1>
+        <p class="page-subtitle" id="cal-today-banner">Sinkronisasi jadwal rencana, tugas, dan tenggat waktu operasional</p>
+      </div>
+      <div class="page-header-actions">
+        <div class="view-tabs" role="tablist" aria-label="Pilihan tampilan kalender">
+          <button type="button" class="view-tab active" id="cal-view-month" role="tab" aria-selected="true">
+            <i class="fa-solid fa-calendar-days"></i> Per Bulan
+          </button>
+          <button type="button" class="view-tab" id="cal-view-year" role="tab" aria-selected="false">
+            <i class="fa-solid fa-calendar"></i> Per Tahun
+          </button>
+        </div>
+        <button class="btn btn-primary" id="cal-add-btn">
+          <i class="fa-solid fa-plus"></i> Tambah Agenda
+        </button>
+      </div>
+    </div>
+
+    <!-- Page Body -->
+    <div class="page-body">
+      <!-- 4 Top Stat Cards (Putih ber-stroke tebal 4px, konsisten di seluruh menu) -->
+      <div class="stat-cards" id="cal-summary"></div>
+
+      <!-- Calendar Toolbar -->
+      <div class="cal-toolbar">
+        <div class="cal-nav-group">
+          <button type="button" class="btn btn-secondary btn-sm" id="cal-prev-btn" title="Periode Sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="btn btn-secondary btn-sm" id="cal-today-btn"><i class="fa-solid fa-location-crosshairs"></i> Hari Ini</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="cal-next-btn" title="Periode Berikutnya"><i class="fa-solid fa-chevron-right"></i></button>
+          <h2 class="cal-period-title" id="cal-period-title">-</h2>
+        </div>
+        <div class="cal-filter-group">
+          <div class="input-search">
+            <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted)"></i>
+            <input type="text" id="cal-search" placeholder="Cari rencana, tugas, deadline...">
+          </div>
+          <select class="filter-select" id="cal-type-filter" aria-label="Filter jenis agenda">
+            <option value="">Semua Jenis</option>
+            <option value="plan">Rencana</option>
+            <option value="task">Tugas</option>
+            <option value="deadline">Tenggat Waktu</option>
+          </select>
+          <select class="filter-select" id="cal-module-filter" aria-label="Filter modul ERP">
+            <option value="">Semua Modul</option>
+          </select>
+          <label class="cal-hide-done" title="Sembunyikan tugas yang sudah selesai">
+            <input type="checkbox" id="cal-hide-completed">
+            <span>Aktif saja</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Legend Strip -->
+      <div class="cal-legend-bar">
+        <span class="cal-legend-item"><span class="cal-dot dot-today"></span> Hari Ini (Present)</span>
+        <span class="cal-legend-item"><span class="cal-dot dot-plan"></span> Rencana</span>
+        <span class="cal-legend-item"><span class="cal-dot dot-task"></span> Tugas (Tasks Supabase)</span>
+        <span class="cal-legend-item"><span class="cal-dot dot-deadline"></span> Tenggat Waktu / Urgent</span>
+        <span class="cal-legend-item"><span class="cal-dot dot-done"></span> Selesai</span>
+        <span class="cal-sync-status" id="cal-sync-status"><i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan Tasks...</span>
+      </div>
+
+      <!-- VIEW 1: TAMPILAN PER BULAN (DEFAULT) -->
+      <div class="cal-month-layout" id="cal-month-view">
+        <div class="cal-grid-card">
+          <div class="cal-weekdays">
+            <div>Senin</div>
+            <div>Selasa</div>
+            <div>Rabu</div>
+            <div>Kamis</div>
+            <div>Jumat</div>
+            <div class="weekend">Sabtu</div>
+            <div class="weekend">Minggu</div>
+          </div>
+          <div class="cal-days-grid" id="cal-days-grid"></div>
+        </div>
+
+        <!-- Side Panel: Detail Agenda Tanggal Terpilih -->
+        <aside class="cal-side-panel" aria-label="Agenda Tanggal Terpilih">
+          <div class="cal-side-head">
+            <div>
+              <div class="cal-side-eyebrow" id="cal-side-eyebrow">Agenda Terpilih</div>
+              <h3 class="cal-side-date" id="cal-side-date">-</h3>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="cal-side-add-btn" title="Tambah rencana, tugas, atau deadline di tanggal ini">
+              <i class="fa-solid fa-plus"></i> Isi Tanggal
+            </button>
+          </div>
+          <div class="cal-side-tabs" id="cal-side-tabs">
+            <button type="button" class="cal-stab active" data-side-type="">Semua</button>
+            <button type="button" class="cal-stab" data-side-type="plan">Rencana</button>
+            <button type="button" class="cal-stab" data-side-type="task">Tugas</button>
+            <button type="button" class="cal-stab" data-side-type="deadline">Tenggat Waktu</button>
+          </div>
+          <div class="cal-side-list" id="cal-side-list"></div>
+        </aside>
+      </div>
+
+      <!-- VIEW 2: TAMPILAN PER TAHUN -->
+      <div class="cal-year-wrap" id="cal-year-view" style="display:none;">
+        <div class="cal-year-grid" id="cal-year-grid"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal Tambah / Edit Agenda (Rencana / Tugas / Tenggat Waktu) -->
+<div class="modal-overlay" id="cal-form-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="cal-form-title">Tambah Agenda Kalender</h2>
+      <button type="button" class="modal-close" id="cal-form-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="cal-form">
+      <div class="modal-body">
+        <!-- Pemilih Jenis Agenda (3 Kartu Ringkas) -->
+        <div class="cal-type-picker" id="cal-type-picker">
+          <button type="button" class="cal-tp-btn active" data-pick-type="plan">
+            <i class="fa-solid fa-calendar-check"></i>
+            <div><strong>Rencana / Plan</strong><small>Jadwal, rapat, kegiatan</small></div>
+          </button>
+          <button type="button" class="cal-tp-btn" data-pick-type="task">
+            <i class="fa-solid fa-list-check"></i>
+            <div><strong>Tugas / Task</strong><small>Sinkron ke Supabase Tasks</small></div>
+          </button>
+          <button type="button" class="cal-tp-btn" data-pick-type="deadline">
+            <i class="fa-solid fa-flag"></i>
+            <div><strong>Tenggat Waktu</strong><small>Batas akhir penting</small></div>
+          </button>
+        </div>
+
+        <input type="hidden" id="cf-kind" value="plan">
+        <div class="crm-form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="cf-title">Judul <span style="color:var(--danger)">*</span></label>
+            <input type="text" id="cf-title" class="form-control" required placeholder="Mis. Rapat Evaluasi Q4 / Kirim Laporan Pajak...">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-date">Tanggal / Tenggat <span style="color:var(--danger)">*</span></label>
+            <input type="date" id="cf-date" class="form-control" required>
+          </div>
+          <div class="form-group" id="cf-time-wrap">
+            <label class="form-label" for="cf-time">Waktu (Opsional)</label>
+            <input type="time" id="cf-time" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-priority">Prioritas</label>
+            <select id="cf-priority" class="form-control">
+              <option value="Urgent">Urgent</option>
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-status">Status</label>
+            <select id="cf-status" class="form-control">
+              <option value="To Do">To Do / Terjadwal</option>
+              <option value="In Progress">In Progress</option>
+              <option value="In Review">In Review</option>
+              <option value="Blocked">Blocked</option>
+              <option value="Completed">Completed / Selesai</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-module">Modul ERP</label>
+            <select id="cf-module" class="form-control" data-i18n-ignore="true">
+              <option value="CRM & Support">CRM &amp; Support</option>
+              <option value="Finance & Accounting">Finance &amp; Accounting</option>
+              <option value="HR & General Affairs">HR &amp; General Affairs</option>
+              <option value="Inventory">Inventory</option>
+              <option value="IT & System Ops">IT &amp; System Ops</option>
+              <option value="Purchasing">Purchasing</option>
+              <option value="Risk & Compliance">Risk &amp; Compliance</option>
+              <option value="Sales">Sales</option>
+              <option value="Shipments & Logistics">Shipments &amp; Logistics</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-assignee">Penanggung Jawab / Assignee</label>
+            <input type="text" id="cf-assignee" class="form-control" placeholder="Nama PIC / Karyawan">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cf-branch">Cabang</label>
+            <select id="cf-branch" class="form-control">
+              <option value="Jakarta HQ">Jakarta HQ</option>
+              <option value="Bandung Office">Bandung Office</option>
+              <option value="Surabaya Branch">Surabaya Branch</option>
+              <option value="Medan Branch">Medan Branch</option>
+              <option value="Tangerang Hub">Tangerang Hub</option>
+            </select>
+          </div>
+          <div class="form-group" id="cf-sync-wrap">
+            <label class="form-label">Sinkronisasi Supabase</label>
+            <label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.8rem;cursor:pointer;">
+              <input type="checkbox" id="cf-sync-supabase">
+              <span>Juga simpan ke tabel <strong>Tasks</strong></span>
+            </label>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="cf-desc">Catatan / Deskripsi</label>
+            <textarea id="cf-desc" class="form-control" rows="3" placeholder="Detail rencana, agenda rapat, atau langkah penyelesaian..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="cal-form-del-btn" style="margin-right:auto;display:none;">
+          <i class="fa-solid fa-trash"></i> Hapus
+        </button>
+        <button type="button" class="btn btn-secondary" id="cal-form-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="cal-form-submit">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Detail Event -->
+<div class="modal-overlay" id="cal-detail-modal">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="cal-detail-title">Detail Agenda</h2>
+      <button type="button" class="modal-close" id="cal-detail-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="cal-detail-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-danger" id="cal-detail-del-btn" style="margin-right:auto"><i class="fa-solid fa-trash"></i> Hapus</button>
+      <button type="button" class="btn btn-secondary" id="cal-detail-close-btn">Tutup</button>
+      <button type="button" class="btn btn-primary" id="cal-detail-edit-btn"><i class="fa-solid fa-pen"></i> Edit</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/components.js?v=20261272"></script>
+<script src="js/calendar.js?v=20261279"></script>
+</body>
+</html>
